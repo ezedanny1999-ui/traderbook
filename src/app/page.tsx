@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mic, TrendingUp, MessageCircleQuestion } from "lucide-react";
 
 const features = [
@@ -38,12 +39,12 @@ export default function Home() {
         words. Just send a voice note.
       </p>
 
-      <a
+      <Link
         href="/login"
         className="mt-8 flex h-14 items-center justify-center rounded-2xl bg-brand text-lg font-semibold text-white shadow-sm active:scale-[0.99]"
       >
         Start free
-      </a>
+      </Link>
 
       <ul className="mt-10 space-y-4">
         {features.map(({ icon: Icon, title, text }) => (

@@ -31,7 +31,7 @@
 ## 3. Scope
 
 ### MVP (must ship)
-- [ ] Sign up/login (phone or email, Supabase Auth). Business name on onboarding.
+- [x] Sign up/login (email + password, Supabase Auth). Business name + language on onboarding. Schema: `supabase/migrations/0001_init.sql`.
 - [ ] Voice input (record in browser → transcribe) **and** text input fallback.
 - [ ] LLM parsing into entries (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
 - [ ] Confirm/edit card before saving. Nothing saves without confirmation.

@@ -12,7 +12,7 @@ Built for **Zura Hack: Beta Edition** (AI & agents track).
 ## Status
 
 - [x] Step 1: Next.js + Tailwind scaffold, landing page
-- [ ] Step 2: Supabase auth + database
+- [x] Step 2: Supabase auth + database (email login, onboarding, RLS-protected tables)
 - [ ] Step 3: Text entry → AI parsing → confirm → ledger
 - [ ] Step 4: Dashboard + 7-day chart
 - [ ] Step 5: Voice input
@@ -28,9 +28,9 @@ npm run dev
 
 ## Stack
 
-Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (planned), Anthropic Claude API (planned), Vercel hosting.
+Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (Auth + Postgres with Row Level Security), Anthropic Claude API (planned), Vercel hosting.
 
 ## Credits
 
-- [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [lucide-react](https://lucide.dev)
+- [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [lucide-react](https://lucide.dev), [Supabase](https://supabase.com) (`@supabase/supabase-js`, `@supabase/ssr`)
 - Built with the help of **Claude Code** (Anthropic) as an AI coding assistant.
