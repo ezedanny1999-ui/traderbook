@@ -55,3 +55,9 @@ create policy "own entries update" on public.entries
   with check ((select auth.uid()) = user_id);
 create policy "own entries delete" on public.entries
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Make sure the app's logged-in role can use the tables.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.entries to authenticated;
+notify pgrst, 'reload schema';

@@ -21,7 +21,12 @@ export async function saveProfile(formData: FormData) {
     business_name: businessName.slice(0, 80),
     preferred_language: LANGUAGES.includes(language) ? language : "en",
   });
-  if (error) redirect("/onboarding?error=save");
+  if (error) {
+    console.error("saveProfile failed", error);
+    redirect(
+      `/onboarding?error=save&detail=${encodeURIComponent(error.message)}`,
+    );
+  }
 
   redirect("/home");
 }

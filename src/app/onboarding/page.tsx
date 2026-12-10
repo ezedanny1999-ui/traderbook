@@ -12,7 +12,7 @@ const LANGUAGES = [
 export default async function OnboardingPage({
   searchParams,
 }: PageProps<"/onboarding">) {
-  const { error } = await searchParams;
+  const { error, detail } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -73,6 +73,11 @@ export default async function OnboardingPage({
             {error === "name"
               ? "Please enter your business name."
               : "We couldn't save that. Please try again."}
+            {detail && (
+              <span className="mt-1 block text-sm opacity-80">
+                Details: {String(detail)}
+              </span>
+            )}
           </p>
         )}
 
