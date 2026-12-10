@@ -109,3 +109,27 @@ export async function deleteEntry(formData: FormData) {
   revalidatePath("/ledger");
   redirect(back.startsWith("/") ? back : "/ledger");
 }
+
+/** Create a short one-time code the trader sends to the Telegram bot to link their chat. */
+export async function createTelegramLinkCode(): Promise<{ code: string } | { error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again." };
+
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const code = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const expires = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ link_code: code, link_code_expires_at: expires })
+    .eq("id", user.id);
+  if (error) {
+    console.error("createTelegramLinkCode failed", error);
+    return { error: "Couldn't create a code. Please try again." };
+  }
+  return { code };
+}

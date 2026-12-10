@@ -43,7 +43,7 @@
 
 ### Stretch (only after MVP is deployed and working)
 1. Pidgin/Igbo/Yoruba voice support beyond what the STT handles by default; reply in the user's language.
-2. Telegram or WhatsApp bot (send a voice note → logged) — possibly via n8n.
+2. Telegram bot via n8n. **App side done:** `/api/bot/message`, `/api/bot/summary`, `/api/bot/users` (Bearer `BOT_SECRET`, service-role client in `src/lib/supabase/admin.ts`), Connect Telegram card on `/insights`, migration `0002_telegram.sql`. Workflow guide: `docs/n8n-telegram.md`. n8n workflows to be built by Emmanuel in Claude Code with his n8n MCP.
 3. Scheduled daily summary push at 8 pm.
 4. Export a monthly statement PDF ("show this to a lender").
 5. Customer credit tracking ("Mama Ngozi owes me 5k").

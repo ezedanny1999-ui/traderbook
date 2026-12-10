@@ -14,7 +14,7 @@ export async function loadBooks() {
   const [{ data: profile }, { data: entries }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("business_name, preferred_language")
+      .select("*")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -29,6 +29,7 @@ export async function loadBooks() {
     user,
     businessName: profile?.business_name ?? "",
     language: profile?.preferred_language ?? "en",
+    telegramLinked: Boolean(profile?.telegram_chat_id),
     entries: (entries ?? []) as EntryRow[],
   };
 }

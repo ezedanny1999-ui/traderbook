@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import AskBox from "@/components/AskBox";
 import BottomNav from "@/components/BottomNav";
+import ConnectTelegram from "@/components/ConnectTelegram";
 import SummaryCard from "@/components/SummaryCard";
 import WeekChart from "@/components/WeekChart";
 import { loadBooks } from "@/lib/data";
@@ -69,6 +70,8 @@ export default async function InsightsPage() {
             color="bg-money-out"
           />
         </section>
+
+        <ConnectTelegram linked={books.telegramLinked} />
       </main>
       <BottomNav />
     </>
