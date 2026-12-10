@@ -3,7 +3,7 @@ export class TranscribeUnavailableError extends Error {}
 // Hint words help Whisper spell Nigerian trading terms and amounts correctly.
 const HINT =
   "Nigerian trader voice note in English or Pidgin about sales and expenses. " +
-  "Naira amounts like 45k, 2.5k, fifteen thousand. Words: carton, kilo, chicken, turkey, fish, " +
+  "Naira amounts like 45k, 5K, 2.5k, 2,000 naira, fifteen thousand. 'I use 5K take do transport.' Words: carton, kilo, chicken, turkey, fish, " +
   "titus, gizzard, keke, transport, fuel, NEPA, I sell, I pay, I buy.";
 
 /** Transcribe a short audio clip to text. Provider: Groq Whisper (free tier). */

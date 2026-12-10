@@ -14,9 +14,9 @@ Built for **Zura Hack: Beta Edition** (AI & agents track).
 - [x] Step 1: Next.js + Tailwind scaffold, landing page
 - [x] Step 2: Supabase auth + database (email login, onboarding, RLS-protected tables)
 - [x] Step 3: Text entry → AI parsing → confirm → ledger (needs `GROQ_API_KEY` — free — in Vercel)
-- [ ] Step 4: Dashboard + 7-day chart
+- [x] Step 4: Insights page: 7-day chart, best sellers, top expenses
 - [x] Step 5: Voice input (Groq Whisper, free)
-- [ ] Step 6: Ask my books + daily summary
+- [x] Step 6: Ask my books + daily summary (AI reads totals computed in code)
 
 ## Run locally
 
@@ -32,5 +32,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (Au
 
 ## Credits
 
-- [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [lucide-react](https://lucide.dev), [Supabase](https://supabase.com) (`@supabase/supabase-js`, `@supabase/ssr`)
+- [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [lucide-react](https://lucide.dev), [Recharts](https://recharts.org), [Supabase](https://supabase.com) (`@supabase/supabase-js`, `@supabase/ssr`)
 - Built with the help of **Claude Code** (Anthropic) as an AI coding assistant.

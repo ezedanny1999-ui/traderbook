@@ -234,7 +234,13 @@ export default function RecordBox() {
     return (
       <section className="mt-6">
         <h2 className="text-lg font-bold">Is this correct?</h2>
-        <p className="text-sm text-foreground/60">Check the amounts, then tap Save.</p>
+        {rawInput && (
+          <p className="mt-2 rounded-xl bg-white px-3 py-2 text-sm text-foreground/75 ring-1 ring-black/5">
+            <span className="font-semibold">{source === "voice" ? "I heard: " : "You wrote: "}</span>
+            “{rawInput}”
+          </p>
+        )}
+        <p className="mt-2 text-sm text-foreground/60">Check the amounts, then tap Save.</p>
 
         <ul className="mt-3 space-y-3">
           {drafts.map((d) => {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions";
+import BottomNav from "@/components/BottomNav";
 import EntryList from "@/components/EntryList";
 import RecordBox from "@/components/RecordBox";
 import { formatNaira, startOfLagosDay, totals, type EntryRow } from "@/lib/money";
@@ -29,7 +30,8 @@ export default async function HomePage() {
   const t = totals(today);
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
+    <>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-8 pb-28">
       <header className="flex items-center justify-between">
         <div>
           <p className="text-sm text-foreground/60">Welcome back</p>
@@ -73,5 +75,7 @@ export default async function HomePage() {
         <EntryList entries={today.slice(0, 10)} back="/home" />
       </section>
     </main>
+    <BottomNav />
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Pages that need a logged-in user.
-const PROTECTED = ["/home", "/onboarding", "/ledger"];
+const PROTECTED = ["/home", "/onboarding", "/ledger", "/insights"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -36,9 +36,9 @@
 - [x] LLM parsing into entries (`src/lib/parse.ts`, `/api/parse`; tests: `npm run test:parse`) (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
 - [x] Confirm/edit card before saving. Nothing saves without confirmation.
 - [x] Ledger list (newest first, filter today/week/all), with delete (edit = delete + re-add for now). `/ledger`
-- [ ] Dashboard: today's sales / expenses / profit, a 7-day bar chart, top items.
-- [ ] "Ask my books" box: questions like "How much did I spend on transport this week?" answered from the user's own data.
-- [ ] Daily summary generated on demand (button) in plain language.
+- [x] Dashboard: today's totals on `/home`; `/insights` has the 7-day bar chart, best sellers, top expenses. Bottom nav: Record / My books / Insights.
+- [x] "Ask my books" box (`/api/ask`, facts built in `src/lib/insights.ts`): questions like "How much did I spend on transport this week?" answered from the user's own data.
+- [x] Daily summary generated on demand (button) in plain language (`/api/summary`).
 - [ ] Mobile-first, clean UI, big tap targets, Naira formatting everywhere.
 
 ### Stretch (only after MVP is deployed and working)
