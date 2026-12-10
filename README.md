@@ -6,7 +6,7 @@ TraderBook is a voice-first bookkeeping agent for small Nigerian traders. A trad
 
 Built for **Zura Hack: Beta Edition** (AI & agents track).
 
-- **Live app:** _coming soon_
+- **Live app:** https://traderbook-swart.vercel.app
 - **Demo video:** _coming soon_
 
 ## Status
