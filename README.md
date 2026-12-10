@@ -13,7 +13,7 @@ Built for **Zura Hack: Beta Edition** (AI & agents track).
 
 - [x] Step 1: Next.js + Tailwind scaffold, landing page
 - [x] Step 2: Supabase auth + database (email login, onboarding, RLS-protected tables)
-- [ ] Step 3: Text entry → AI parsing → confirm → ledger
+- [x] Step 3: Text entry → AI parsing → confirm → ledger (needs `ANTHROPIC_API_KEY` in Vercel)
 - [ ] Step 4: Dashboard + 7-day chart
 - [ ] Step 5: Voice input
 - [ ] Step 6: Ask my books + daily summary
@@ -28,7 +28,7 @@ npm run dev
 
 ## Stack
 
-Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (Auth + Postgres with Row Level Security), Anthropic Claude API (planned), Vercel hosting.
+Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (Auth + Postgres with Row Level Security), Anthropic Claude API (`@anthropic-ai/sdk`, Claude Haiku for parsing), Vercel hosting.
 
 ## Credits
 

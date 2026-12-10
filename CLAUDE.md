@@ -32,10 +32,10 @@
 
 ### MVP (must ship)
 - [x] Sign up/login (email + password, Supabase Auth). Business name + language on onboarding. Schema: `supabase/migrations/0001_init.sql`.
-- [ ] Voice input (record in browser → transcribe) **and** text input fallback.
-- [ ] LLM parsing into entries (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
-- [ ] Confirm/edit card before saving. Nothing saves without confirmation.
-- [ ] Ledger list (newest first, filter today/week), with edit and delete.
+- [ ] Voice input (record in browser → transcribe) **and** text input fallback. (Text input done: `src/components/RecordBox.tsx`.)
+- [x] LLM parsing into entries (`src/lib/parse.ts`, `/api/parse`; tests: `npm run test:parse`) (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
+- [x] Confirm/edit card before saving. Nothing saves without confirmation.
+- [x] Ledger list (newest first, filter today/week/all), with delete (edit = delete + re-add for now). `/ledger`
 - [ ] Dashboard: today's sales / expenses / profit, a 7-day bar chart, top items.
 - [ ] "Ask my books" box: questions like "How much did I spend on transport this week?" answered from the user's own data.
 - [ ] Daily summary generated on demand (button) in plain language.
