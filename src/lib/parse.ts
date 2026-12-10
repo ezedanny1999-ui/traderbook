@@ -75,10 +75,49 @@ const TOOL: Anthropic.Tool = {
 
 export class ParseUnavailableError extends Error {}
 
+/**
+ * Turn a trader's message into entries.
+ * Uses Groq (free tier) when GROQ_API_KEY is set, otherwise Anthropic Claude.
+ */
 export async function parseEntries(text: string): Promise<ParseResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new ParseUnavailableError("ANTHROPIC_API_KEY is not set");
+  if (process.env.GROQ_API_KEY) return parseWithGroq(text, process.env.GROQ_API_KEY);
+  if (process.env.ANTHROPIC_API_KEY) return parseWithClaude(text, process.env.ANTHROPIC_API_KEY);
+  throw new ParseUnavailableError("No AI key set (GROQ_API_KEY or ANTHROPIC_API_KEY)");
+}
 
+const JSON_INSTRUCTIONS = `
+
+Reply with ONLY a JSON object, no other text, in exactly this shape:
+{"entries":[{"type":"sale"|"expense","amount_naira":number,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null,"note":string|null}],"needs_clarification":string|null}`;
+
+async function parseWithGroq(text: string, apiKey: string): Promise<ParseResult> {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT + JSON_INSTRUCTIONS },
+        { role: "user", content: text },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Groq error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  const data = await res.json();
+  const content: string = data?.choices?.[0]?.message?.content ?? "";
+  const match = content.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("Model did not return JSON");
+  return sanitize(JSON.parse(match[0]) as ParseResult);
+}
+
+async function parseWithClaude(text: string, apiKey: string): Promise<ParseResult> {
   const client = new Anthropic({ apiKey });
   const response = await client.messages.create({
     model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",

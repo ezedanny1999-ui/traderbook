@@ -55,8 +55,8 @@ Inventory management, multi-user businesses, payments, accounting standards.
 
 - **Framework:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + lucide-react icons. (shadcn/ui skipped: its registry is unreachable from the build workspace; hand-rolled Tailwind components instead.)
 - **DB/Auth:** Supabase (Postgres + Auth + Row Level Security).
-- **LLM:** Anthropic Claude API (`@anthropic-ai/sdk`) for parsing, Q&A and summaries. Use structured output via tool use / JSON schema.
-- **Speech-to-text:** behind an interface `transcribe(audio): Promise<{text, language?}>` so the provider can be swapped. **Day-1 task:** test 2 providers on real Pidgin/English (and Igbo) voice notes; pick the best.
+- **LLM:** Groq (free tier, no card) via its OpenAI-compatible API, model `openai/gpt-oss-120b`, JSON mode. Anthropic Claude kept as an optional fallback if `ANTHROPIC_API_KEY` is set. Builder has no budget: stay on free tiers.
+- **Speech-to-text:** Groq Whisper (`whisper-large-v3-turbo`, free tier) behind an interface `transcribe(audio): Promise<{text, language?}>` so the provider can be swapped. **Day-1 task:** test 2 providers on real Pidgin/English (and Igbo) voice notes; pick the best.
 - **Charts:** Recharts.
 - **Hosting:** Vercel. Deploy from day 1–2.
 - Secrets live in `.env.local` only (never commit). Provide `.env.example`.
