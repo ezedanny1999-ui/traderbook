@@ -1,1 +1,36 @@
-# traderbook
+# TraderBook
+
+**Talk your sales. Know your profit.**
+
+TraderBook is a voice-first bookkeeping agent for small Nigerian traders. A trader sends a voice note like *"I sell 6 carton of chicken, 45k. I pay 3k for transport"*. The agent records the sale and the expense, and every day it shows whether they made money.
+
+Built for **Zura Hack: Beta Edition** (AI & agents track).
+
+- **Live app:** _coming soon_
+- **Demo video:** _coming soon_
+
+## Status
+
+- [x] Step 1: Next.js + Tailwind scaffold, landing page
+- [ ] Step 2: Supabase auth + database
+- [ ] Step 3: Text entry → AI parsing → confirm → ledger
+- [ ] Step 4: Dashboard + 7-day chart
+- [ ] Step 5: Voice input
+- [ ] Step 6: Ask my books + daily summary
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # fill in your keys
+npm run dev
+```
+
+## Stack
+
+Next.js (App Router, TypeScript), Tailwind CSS, lucide-react icons, Supabase (planned), Anthropic Claude API (planned), Vercel hosting.
+
+## Credits
+
+- [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [lucide-react](https://lucide.dev)
+- Built with the help of **Claude Code** (Anthropic) as an AI coding assistant.
