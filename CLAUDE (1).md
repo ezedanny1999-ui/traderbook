@@ -1,0 +1,153 @@
+# CLAUDE.md — TraderBook (Zura Hack: Beta Edition)
+
+> Working name: **TraderBook** (rename freely). Builder: Emmanuel Eze (solo).
+> Read this whole file before writing code. Keep it updated as decisions change.
+
+## 1. Hackathon constraints (non-negotiable)
+
+- Event: Zura Hack Beta Edition, online. **Hard deadline: Sun 20 Dec 2026, 11:59 pm WAT.** Target submission: **19 Dec**.
+- Track: **AI & agents**.
+- Judging (25% each): **Impact, Execution (it must work), Design, Pitch.** A working demo beats polish.
+- All code is written during the hackathon. Open-source libs, public APIs and AI tools are allowed.
+- Deliverables: a **public GitHub repo**, a **≤2-minute demo video on X** (#zurahack, tag @zura_hack), a **write-up crediting all libraries/APIs/AI tools**, and a live link.
+- Priority rule: **a small thing that fully works > a big thing that half works.** Cut scope before cutting quality.
+
+## 2. The product
+
+**One-liner:** A voice-first bookkeeping agent that lets small traders record sales and expenses by just talking, and tells them each day whether they made money.
+
+**Users:** Small Nigerian traders (e.g. frozen-food sellers, market women, kiosk owners). Phone-first, often low literacy in English bookkeeping terms, busy, use voice notes daily, speak English/Pidgin (plus Igbo/Yoruba/Hausa).
+
+**Problem:** Most don't keep records, so they can't tell profit from turnover, mix business and personal money, and can't show records to lenders or PAYGO/credit providers.
+
+**Core loop (the demo must show this end to end):**
+1. Trader taps a big mic button and says: *"I sell 6 carton of chicken, 45k. I pay 3k for transport."*
+2. Speech is transcribed. The LLM extracts structured entries (one sale, one expense).
+3. The app shows a **confirmation card**: "Sale ₦45,000 — 6 cartons chicken ✅ / Expense ₦3,000 — transport ✅" with Confirm / Edit.
+4. Entries are saved to the ledger.
+5. The dashboard shows **today: sales, expenses, profit**, plus the last 7 days.
+6. **Daily summary**: a short, friendly plain-language recap ("Today you sold ₦45,000 and spent ₦3,000. You made ₦42,000. Chicken is your best seller this week.").
+
+## 3. Scope
+
+### MVP (must ship)
+- [ ] Sign up/login (phone or email, Supabase Auth). Business name on onboarding.
+- [ ] Voice input (record in browser → transcribe) **and** text input fallback.
+- [ ] LLM parsing into entries (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
+- [ ] Confirm/edit card before saving. Nothing saves without confirmation.
+- [ ] Ledger list (newest first, filter today/week), with edit and delete.
+- [ ] Dashboard: today's sales / expenses / profit, a 7-day bar chart, top items.
+- [ ] "Ask my books" box: questions like "How much did I spend on transport this week?" answered from the user's own data.
+- [ ] Daily summary generated on demand (button) in plain language.
+- [ ] Mobile-first, clean UI, big tap targets, Naira formatting everywhere.
+
+### Stretch (only after MVP is deployed and working)
+1. Pidgin/Igbo/Yoruba voice support beyond what the STT handles by default; reply in the user's language.
+2. Telegram or WhatsApp bot (send a voice note → logged) — possibly via n8n.
+3. Scheduled daily summary push at 8 pm.
+4. Export a monthly statement PDF ("show this to a lender").
+5. Customer credit tracking ("Mama Ngozi owes me 5k").
+
+### Out of scope
+Inventory management, multi-user businesses, payments, accounting standards.
+
+## 4. Tech stack
+
+- **Framework:** Next.js (App Router) + TypeScript + Tailwind CSS. shadcn/ui for components.
+- **DB/Auth:** Supabase (Postgres + Auth + Row Level Security).
+- **LLM:** Anthropic Claude API (`@anthropic-ai/sdk`) for parsing, Q&A and summaries. Use structured output via tool use / JSON schema.
+- **Speech-to-text:** behind an interface `transcribe(audio): Promise<{text, language?}>` so the provider can be swapped. **Day-1 task:** test 2 providers on real Pidgin/English (and Igbo) voice notes; pick the best.
+- **Charts:** Recharts.
+- **Hosting:** Vercel. Deploy from day 1–2.
+- Secrets live in `.env.local` only (never commit). Provide `.env.example`.
+
+## 5. Data model (Supabase)
+
+```sql
+profiles (
+  id uuid pk references auth.users,
+  business_name text,
+  preferred_language text default 'en',  -- en | pcm | ig | yo | ha
+  created_at timestamptz default now()
+)
+
+entries (
+  id uuid pk default gen_random_uuid(),
+  user_id uuid references auth.users not null,
+  type text check (type in ('sale','expense')) not null,
+  amount_kobo bigint not null,            -- store money as integer kobo
+  item text,                               -- e.g. 'chicken'
+  quantity numeric,
+  unit text,                               -- e.g. 'carton'
+  category text,                           -- expenses: transport, stock, rent, fuel, staff, other
+  note text,
+  occurred_at timestamptz default now(),
+  source text check (source in ('voice','text','manual')),
+  raw_input text,                          -- original transcript/text
+  created_at timestamptz default now()
+)
+```
+- Enable RLS: users can only read/write their own rows.
+- Index `entries(user_id, occurred_at desc)`.
+
+## 6. LLM contract
+
+**Parse endpoint** `POST /api/parse` → input `{ text }` → output:
+```json
+{
+  "entries": [
+    { "type": "sale", "amount_naira": 45000, "item": "chicken", "quantity": 6, "unit": "carton", "category": null, "note": null },
+    { "type": "expense", "amount_naira": 3000, "item": null, "quantity": null, "unit": null, "category": "transport", "note": null }
+  ],
+  "needs_clarification": null
+}
+```
+Rules for the parsing prompt:
+- Understand Nigerian English and Pidgin ("I sell" = sale, "I pay/buy/spend" = expense, "k" = thousand).
+- If an amount is missing or ambiguous, set `needs_clarification` to a short question instead of guessing.
+- Never invent entries. Return an empty list for chit-chat.
+- Keep a test file `tests/parse.cases.json` with 20+ real-style examples and expected output; run them after every prompt change.
+
+**Ask endpoint** `POST /api/ask`: fetch the user's entries server-side, compute totals **in code**, and give the LLM the numbers. **The LLM must never do arithmetic itself.**
+
+**Summary endpoint** `POST /api/summary`: totals computed in code → LLM writes a 2–3 sentence friendly recap in the user's preferred language.
+
+## 7. Screens
+
+1. **Landing:** one line of value prop, a "Start free" button, and a short demo GIF later.
+2. **Onboarding:** business name, preferred language.
+3. **Home (main screen):** today's profit card at the top, a big mic button, a text box, and the recent entries below.
+4. **Confirm sheet:** parsed entries as cards; edit inline; Confirm all.
+5. **Ledger:** list + filters, edit/delete.
+6. **Insights:** 7-day chart, top items, top expense categories, the "Ask my books" box, Daily summary.
+
+Design: mobile-first, high contrast, large text, green = money in, red = money out, ₦ everywhere, friendly copy (no accounting jargon).
+
+## 8. Build order (commit + push after each step works)
+
+1. Scaffold Next.js + Tailwind + shadcn; deploy the blank app to Vercel.
+2. Supabase project, schema, RLS, auth (login/logout, onboarding).
+3. Text input → `/api/parse` → confirm card → save → ledger list.
+4. Dashboard totals + 7-day chart.
+5. Voice recording + `transcribe()` → plugs into step 3.
+6. Ask my books + Daily summary.
+7. Design polish pass, empty states, loading/error states, seed demo account with realistic data.
+8. README + write-up + credits. Record the demo.
+9. Stretch features only if 1–8 are done and deployed.
+
+## 9. How to work in this repo (instructions for Claude Code)
+
+- Plan before coding each step; keep changes small and runnable.
+- After each step: run lint/typecheck/tests, fix errors, then stop and tell me what to test manually.
+- Never commit secrets. Never disable RLS to "make it work".
+- Prefer simple, readable code over clever abstractions. This is a 10-day build.
+- Money: integer kobo in the DB, format with `Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' })`.
+- Handle failures gracefully (STT fails → offer text input; LLM fails → let the user enter manually).
+- Keep `README.md` current: what it is, a live link, screenshots, the stack, setup steps, and a **Credits** section listing every library, API and AI tool used (required by the rules; include Claude Code).
+
+## 10. Demo video plan (≤2 min)
+
+- 0:00–0:20 **Problem:** a real trader's story (from the frozen-food business training), and why records matter.
+- 0:20–1:20 **Live demo:** voice note in Pidgin → confirm card → dashboard updates → ask "how much I spend on transport this week?" → daily summary.
+- 1:20–1:45 **Impact:** who it helps, and the path to credit/PAYGO access with clean records.
+- 1:45–2:00 **Next steps** + the live link.
