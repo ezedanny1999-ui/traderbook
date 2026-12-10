@@ -1,7 +1,7 @@
 import { startOfLagosDay, type EntryRow } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
-const COLUMNS = "id, type, amount_kobo, item, quantity, unit, category, note, occurred_at";
+const COLUMNS = "id, type, amount_kobo, cost_kobo, item, quantity, unit, category, note, occurred_at";
 
 /** The signed-in user, their profile and their last 30 days of entries (RLS-scoped). */
 export async function loadBooks() {

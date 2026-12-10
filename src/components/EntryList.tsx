@@ -49,6 +49,14 @@ export default function EntryList({
               <p className="truncate font-semibold">{entryLabel(e)}</p>
               <p className="text-sm text-foreground/55">
                 {isSale ? "Sale" : `Expense${e.category ? ` · ${e.category}` : ""}`} ·{" "}
+                {isSale && e.cost_kobo != null && (
+                  <span
+                    className={`font-semibold ${e.amount_kobo - e.cost_kobo >= 0 ? "text-money-in" : "text-money-out"}`}
+                  >
+                    {e.amount_kobo - e.cost_kobo >= 0 ? "profit " : "loss "}
+                    {formatNaira(Math.abs(e.amount_kobo - e.cost_kobo))} ·{" "}
+                  </span>
+                )}
                 {showDay ? `${dayFmt.format(when)}, ` : ""}
                 {timeFmt.format(when)}
               </p>

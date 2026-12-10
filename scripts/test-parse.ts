@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseEntries } from "../src/lib/parse.ts";
 
 type Expect = { type: string; amount_naira: number; [k: string]: unknown };
-type Case = { input: string; expect: Expect[]; clarify?: boolean };
+type Case = { input: string; expect: Expect[]; clarify?: boolean; price_updates?: { item: string; unit_cost_naira: number }[] };
 
 const cases: Case[] = JSON.parse(readFileSync(new URL("../tests/parse.cases.json", import.meta.url), "utf8"));
 let passed = 0;
@@ -21,6 +21,10 @@ for (const c of cases) {
         if (got[k] !== v) problems.push(`entry ${i} ${k}: expected ${v}, got ${got[k]}`);
       }
     });
+  }
+  for (const pu of c.price_updates ?? []) {
+    const got = result.price_updates.find((p) => p.item === pu.item);
+    if (!got || got.unit_cost_naira !== pu.unit_cost_naira) problems.push(`price update ${pu.item}: expected ${pu.unit_cost_naira}, got ${got?.unit_cost_naira}`);
   }
   if (c.clarify !== undefined && Boolean(result.needs_clarification) !== c.clarify) {
     problems.push(`clarification expected ${c.clarify}, got ${JSON.stringify(result.needs_clarification)}`);

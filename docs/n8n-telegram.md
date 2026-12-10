@@ -30,3 +30,13 @@ The endpoint handles everything: linking (`/start CODE` or the bare 6-letter cod
 
 ## Linking a trader
 In the app: Insights → **Connect Telegram** → shows a 6-letter code and an "Open Telegram" button (deep link `t.me/<bot>?start=<code>`), which sends `/start CODE` to the bot.
+
+## Workflow 3: morning price check (Schedule → loop)
+Cost prices change often, so each morning the bot asks whether they changed.
+- **Schedule Trigger** daily at 07:30 Africa/Lagos.
+- `GET /api/bot/users` → for each chat: `POST /api/bot/prices-check` with `{ "chat_id": "..." }`.
+- If `skip` is `false`, **Telegram Send Message** with `{{$json.reply}}`. If `skip` is `true` (no prices yet, or the trader already confirmed today in the web app), send nothing.
+
+Replies need no special handling: they arrive in Workflow 1 like any message.
+`/api/bot/message` understands "same" (keeps prices, marks today as checked) and price updates by text or voice,
+e.g. "chicken don go 7,500 per carton". Web app and Telegram share the same "checked today" flag, so the trader is never asked twice.

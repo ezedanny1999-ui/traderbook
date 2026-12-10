@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { saveEntries, type NewEntry } from "@/app/actions";
+import { normItem, saleCost, type CostMap, type PriceUpdate } from "@/lib/costs";
 import { formatNaira } from "@/lib/money";
 
 const CATEGORIES = [
@@ -45,6 +46,7 @@ function toEntry(d: Draft): NewEntry {
     unit: d.unit,
     category: d.category,
     note: d.note,
+    unit_cost_naira: d.unit_cost_naira ?? null,
   };
 }
 
@@ -60,10 +62,11 @@ const blank = (): Draft => ({
   note: null,
 });
 
-export default function RecordBox() {
+export default function RecordBox({ costs }: { costs: CostMap }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  const [prices, setPrices] = useState<PriceUpdate[]>([]);
   const [rawInput, setRawInput] = useState<string | null>(null);
   const [source, setSource] = useState<"voice" | "text" | "manual">("text");
   const [recording, setRecording] = useState(false);
@@ -91,7 +94,7 @@ export default function RecordBox() {
         if (data.manual) startManual(text);
         return;
       }
-      if (data.entries.length === 0) {
+      if (data.entries.length === 0 && (data.price_updates ?? []).length === 0) {
         setMessage({
           kind: "info",
           text:
@@ -101,6 +104,7 @@ export default function RecordBox() {
         return;
       }
       setDrafts(data.entries.map((e: NewEntry) => ({ ...e, key: nextKey++ })));
+      setPrices(data.price_updates ?? []);
       setRawInput(input);
       setSource(from);
       if (data.needs_clarification) {
@@ -191,6 +195,7 @@ export default function RecordBox() {
 
   function startManual(raw: string | null = null) {
     setDrafts([blank()]);
+    setPrices([]);
     setRawInput(raw);
     setSource("manual");
   }
@@ -201,31 +206,37 @@ export default function RecordBox() {
 
   async function confirm() {
     if (!drafts) return;
+    if (drafts.length === 0 && prices.length === 0) return;
     if (drafts.some((d) => !(d.amount_naira > 0))) {
       setMessage({ kind: "error", text: "Every entry needs an amount." });
       return;
     }
     setSaving(true);
-    const result = await saveEntries(
-      drafts.map(toEntry),
-      rawInput,
-      source,
-    );
+    const result = await saveEntries(drafts.map(toEntry), prices, rawInput, source);
     setSaving(false);
     if (!result.ok) {
       setMessage({ kind: "error", text: result.error });
       return;
     }
     const n = drafts.length;
+    const p = prices.length;
     setDrafts(null);
+    setPrices([]);
     setText("");
     setRawInput(null);
-    setMessage({ kind: "ok", text: n === 1 ? "Saved to your books ✅" : `${n} entries saved ✅` });
+    setMessage({
+      kind: "ok",
+      text:
+        n === 0
+          ? "Cost prices updated ✅"
+          : `${n === 1 ? "Saved to your books" : `${n} entries saved`}${p ? " and prices updated" : ""} ✅`,
+    });
     router.refresh();
   }
 
   function cancel() {
     setDrafts(null);
+    setPrices([]);
     setMessage(null);
   }
 
@@ -326,6 +337,8 @@ export default function RecordBox() {
                   />
                 </div>
 
+                {isSale && <SaleProfit d={d} costs={costs} onCost={(v) => update(d.key, { unit_cost_naira: v })} />}
+
                 {!isSale && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {CATEGORIES.map((c) => (
@@ -348,6 +361,34 @@ export default function RecordBox() {
             );
           })}
         </ul>
+
+        {prices.length > 0 && (
+          <div className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+            <p className="font-semibold">🏷️ New cost prices</p>
+            <ul className="mt-2 space-y-2">
+              {prices.map((p, i) => (
+                <li key={`${p.item}-${i}`} className="flex items-center justify-between gap-2">
+                  <span className="capitalize">
+                    {p.item}
+                    <span className="text-foreground/60">
+                      {" "}
+                      · {formatNaira(p.unit_cost_naira * 100)}
+                      {p.unit ? ` per ${p.unit}` : ""}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Remove price"
+                    onClick={() => setPrices(prices.filter((_, j) => j !== i))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground/50"
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <button
           type="button"
@@ -478,4 +519,56 @@ function Message({ kind, text }: { kind: "error" | "info" | "ok"; text: string }
         ? "bg-brand-light text-brand"
         : "bg-amber-50 text-amber-800";
   return <p className={`mt-3 rounded-xl p-3 ${style}`}>{text}</p>;
+}
+
+function SaleProfit({
+  d,
+  costs,
+  onCost,
+}: {
+  d: Draft;
+  costs: CostMap;
+  onCost: (v: number | null) => void;
+}) {
+  const item = normItem(d.item);
+  const cost = saleCost(d, costs);
+  if (!item) return null;
+  if (!d.quantity) {
+    return <p className="mt-2 text-sm text-foreground/55">Add the quantity to see your profit on this sale.</p>;
+  }
+  const unitWord = d.unit || item;
+  if (cost != null && !d.unit_cost_naira) {
+    const profit = d.amount_naira * 100 - cost;
+    return (
+      <p className="mt-3 rounded-xl bg-background px-3 py-2 text-sm">
+        Cost {formatNaira(cost)} ·{" "}
+        <span className={`font-bold ${profit >= 0 ? "text-money-in" : "text-money-out"}`}>
+          {profit >= 0 ? "Profit" : "Loss"} {formatNaira(Math.abs(profit))}
+        </span>
+      </p>
+    );
+  }
+  const profit = cost != null ? d.amount_naira * 100 - cost : null;
+  return (
+    <div className="mt-3 rounded-xl bg-amber-50 p-3">
+      <label className="block text-sm font-medium text-amber-900">
+        How much did one {unitWord} of {item} cost you?
+        <span className="mt-1 flex items-center rounded-lg bg-white px-2 ring-1 ring-amber-200">
+          <span className="font-bold text-foreground/50">₦</span>
+          <input
+            inputMode="decimal"
+            value={d.unit_cost_naira ? String(d.unit_cost_naira) : ""}
+            onChange={(e) => onCost(Number(e.target.value.replace(/[^\d.]/g, "")) || null)}
+            placeholder="optional"
+            className="h-10 w-full bg-transparent px-1 outline-none"
+          />
+        </span>
+      </label>
+      {profit != null && (
+        <p className={`mt-2 text-sm font-bold ${profit >= 0 ? "text-money-in" : "text-money-out"}`}>
+          {profit >= 0 ? "Profit" : "Loss"} {formatNaira(Math.abs(profit))} on this sale
+        </p>
+      )}
+    </div>
+  );
 }

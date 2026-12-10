@@ -12,6 +12,7 @@ export async function answerQuestion(books: Books, question: string): Promise<st
   const facts = buildFacts(books.entries);
   const system = `You are the friendly assistant inside TraderBook, helping "${books.businessName}", a small Nigerian trader, understand their own books.
 Answer the trader's question using ONLY the FACTS JSON below. All totals are already calculated: copy numbers exactly as written and never add, subtract or calculate anything yourself.
+"Profit" means real_profit (sales minus cost of goods sold minus running costs). Buying stock is not a loss by itself. If some sales have no cost price yet, mention that the profit may be too high.
 If the facts don't contain the answer, say so plainly and suggest what they could record. Data only covers the last 30 days.
 Reply in ${LANGUAGE_NAMES[books.language] ?? "simple English"}, unless the trader writes in another language; then reply in theirs. Keep it to 1-3 short sentences, warm and simple, no accounting jargon, no markdown.
 
@@ -31,7 +32,7 @@ export async function writeSummary(books: Books): Promise<string> {
   const system = `You write a short end-of-day recap for "${books.businessName}", a small Nigerian trader.
 Use ONLY the FACTS JSON. Numbers are already calculated: copy them exactly, never calculate anything yourself.
 Write 2-3 short, warm sentences in ${LANGUAGE_NAMES[books.language] ?? "simple English"}:
-1) what came in and went out today and the profit (or loss) for today,
+1) today's sales and real profit (or loss), i.e. after cost of goods and running costs (mention if some sales have no cost price yet),
 2) one useful observation from this week (e.g. best-selling item or biggest expense),
 3) optionally one gentle, practical tip.
 No markdown, no greeting line, no accounting jargon.

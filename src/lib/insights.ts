@@ -60,9 +60,16 @@ function periodFacts(label: string, list: EntryRow[]) {
   const t = totals(list);
   return {
     period: label,
-    money_in: formatNaira(t.sales),
-    money_out: formatNaira(t.expenses),
-    profit: formatNaira(t.profit),
+    sales: formatNaira(t.sales),
+    cost_of_goods_sold: formatNaira(t.costOfGoods),
+    gross_profit: formatNaira(t.grossProfit),
+    running_costs_excluding_stock: formatNaira(t.runningCosts),
+    real_profit: formatNaira(t.profit),
+    real_profit_is_a_loss: t.profit < 0,
+    sales_with_no_cost_price_yet: formatNaira(t.salesWithoutCost),
+    stock_bought: formatNaira(t.stockBought),
+    all_money_out: formatNaira(t.expenses),
+    cash_in_minus_out: formatNaira(t.cash),
     number_of_sales: list.filter((e) => e.type === "sale").length,
     number_of_expenses: list.filter((e) => e.type === "expense").length,
     sales_by_item: topItems(list).map((r) => ({ item: r.name, total: formatNaira(r.kobo), times: r.count })),
@@ -89,7 +96,7 @@ export function buildFacts(entries: EntryRow[], now = new Date()) {
       day: d.day,
       money_in: formatNaira(d.moneyIn * 100),
       money_out: formatNaira(d.moneyOut * 100),
-      profit: formatNaira((d.moneyIn - d.moneyOut) * 100),
+      cash_in_minus_out: formatNaira((d.moneyIn - d.moneyOut) * 100),
     })),
     recent_entries: entries.slice(0, 30).map((e) => ({
       when: new Intl.DateTimeFormat("en-NG", {

@@ -44,12 +44,18 @@
 ### Stretch (only after MVP is deployed and working)
 1. Pidgin/Igbo/Yoruba voice support beyond what the STT handles by default; reply in the user's language.
 2. Telegram bot via n8n. **App side done:** `/api/bot/message`, `/api/bot/summary`, `/api/bot/users` (Bearer `BOT_SECRET`, service-role client in `src/lib/supabase/admin.ts`), Connect Telegram card on `/insights`, migration `0002_telegram.sql`. Workflow guide: `docs/n8n-telegram.md`. n8n workflows to be built by Emmanuel in Claude Code with his n8n MCP.
-3. Scheduled daily summary push at 8 pm.
+3. Scheduled daily summary push at 8 pm (`/api/bot/summary`) and morning price check (`/api/bot/prices-check`), both via n8n.
 4. Export a monthly statement PDF ("show this to a lender").
 5. Customer credit tracking ("Mama Ngozi owes me 5k").
 
 ### Out of scope
 Inventory management, multi-user businesses, payments, accounting standards.
+
+### Real profit (added Day 4)
+- Profit = sales − cost of goods sold − running costs (expenses that aren't `stock`). Cash (in − out) shown separately.
+- Cost prices live in `item_costs` (history; latest row per item = current). Learned automatically from stock purchases with a quantity ("I buy 10 carton chicken 70k" → ₦7,000/carton), from the confirm sheet ("How much did one carton cost you?"), from price updates ("chicken don go 7,500 per carton"; parser `price_updates`), or `/prices`.
+- Each sale stores `cost_kobo` frozen at save time, so later price changes don't rewrite history. Logic: `src/lib/costs.ts` (`planSave`, `saveWithCosts`), maths: `totals()` in `src/lib/money.ts`.
+- Morning price check: `profiles.prices_checked_on` shared by web (`PriceCheckCard`) and Telegram. Migration `0003_costs.sql`.
 
 ## 4. Tech stack
 

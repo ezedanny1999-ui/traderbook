@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { lagosDate, normItem, saveWithCosts, type EntryInput, type PriceUpdate } from "@/lib/costs";
 
 const LANGUAGES = ["en", "pcm", "ig", "yo", "ha"];
 
@@ -38,22 +39,11 @@ export async function signOut() {
   redirect("/");
 }
 
-export type NewEntry = {
-  type: "sale" | "expense";
-  amount_naira: number;
-  item: string | null;
-  quantity: number | null;
-  unit: string | null;
-  category: string | null;
-  note: string | null;
-};
-
-function clean(v: unknown, max = 80): string | null {
-  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
-}
+export type NewEntry = EntryInput;
 
 export async function saveEntries(
   entries: NewEntry[],
+  priceUpdates: PriceUpdate[],
   rawInput: string | null,
   source: "voice" | "text" | "manual",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -63,40 +53,96 @@ export async function saveEntries(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in again." };
 
-  const rows = (Array.isArray(entries) ? entries : [])
-    .slice(0, 20)
-    .filter(
-      (e) =>
-        (e.type === "sale" || e.type === "expense") &&
-        Number.isFinite(Number(e.amount_naira)) &&
-        Number(e.amount_naira) > 0,
-    )
-    .map((e) => ({
-      user_id: user.id,
-      type: e.type,
-      amount_kobo: Math.round(Number(e.amount_naira) * 100),
-      item: clean(e.item),
-      quantity:
-        e.quantity && Number(e.quantity) > 0 ? Number(e.quantity) : null,
-      unit: clean(e.unit, 30),
-      category: e.type === "expense" ? clean(e.category, 30) ?? "other" : null,
-      note: clean(e.note, 120),
-      source: ["voice", "text", "manual"].includes(source) ? source : "text",
-      raw_input: clean(rawInput, 1000),
-    }));
+  const clean = (v: unknown, max = 80) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  const num = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
 
-  if (rows.length === 0) {
+  const rows: EntryInput[] = (Array.isArray(entries) ? entries : [])
+    .slice(0, 20)
+    .filter((e) => (e.type === "sale" || e.type === "expense") && num(e.amount_naira))
+    .map((e) => ({
+      type: e.type,
+      amount_naira: Number(e.amount_naira),
+      item: clean(e.item),
+      quantity: num(e.quantity),
+      unit: clean(e.unit, 30),
+      category: e.type === "expense" ? (clean(e.category, 30) ?? "other") : null,
+      note: clean(e.note, 120),
+      unit_cost_naira: e.type === "sale" ? num(e.unit_cost_naira) : null,
+    }));
+  const prices: PriceUpdate[] = (Array.isArray(priceUpdates) ? priceUpdates : [])
+    .slice(0, 20)
+    .filter((p) => clean(p.item) && num(p.unit_cost_naira))
+    .map((p) => ({ item: clean(p.item)!, unit: clean(p.unit, 30), unit_cost_naira: Number(p.unit_cost_naira) }));
+
+  if (rows.length === 0 && prices.length === 0) {
     return { ok: false, error: "Every entry needs an amount above ₦0." };
   }
 
-  const { error } = await supabase.from("entries").insert(rows);
-  if (error) {
+  try {
+    await saveWithCosts(
+      supabase,
+      user.id,
+      rows,
+      prices,
+      ["voice", "text", "manual"].includes(source) ? source : "text",
+      clean(rawInput, 1000),
+    );
+  } catch (error) {
     console.error("saveEntries failed", error);
     return { ok: false, error: "Couldn't save. Please try again." };
   }
   revalidatePath("/home");
   revalidatePath("/ledger");
+  revalidatePath("/insights");
+  revalidatePath("/prices");
   return { ok: true };
+}
+
+/** Morning price check: "prices are the same as before". */
+export async function markPricesChecked() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  await supabase.from("profiles").update({ prices_checked_on: lagosDate() }).eq("id", user.id);
+  revalidatePath("/home");
+}
+
+/** Set today's cost price for one item (from the prices page). */
+export async function setItemCost(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const item = normItem(String(formData.get("item") ?? "").slice(0, 80));
+  const unit = normItem(String(formData.get("unit") ?? "").slice(0, 30));
+  const naira = Number(String(formData.get("cost") ?? "").replace(/[^\d.]/g, ""));
+  if (item && naira > 0) {
+    await supabase.from("item_costs").insert({
+      user_id: user.id,
+      item,
+      unit,
+      unit_cost_kobo: Math.round(naira * 100),
+      source: "manual",
+    });
+    await supabase.from("profiles").update({ prices_checked_on: lagosDate() }).eq("id", user.id);
+  }
+  revalidatePath("/prices");
+  revalidatePath("/home");
+  redirect("/prices?saved=1");
+}
+
+/** Forget an item's cost price history. */
+export async function removeItemCost(formData: FormData) {
+  const supabase = await createClient();
+  const item = normItem(String(formData.get("item") ?? ""));
+  if (item) await supabase.from("item_costs").delete().eq("item", item);
+  revalidatePath("/prices");
+  redirect("/prices");
 }
 
 export async function deleteEntry(formData: FormData) {

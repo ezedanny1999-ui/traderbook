@@ -10,8 +10,11 @@ export type ParsedEntry = {
   note: string | null;
 };
 
+export type PriceUpdate = { item: string; unit: string | null; unit_cost_naira: number };
+
 export type ParseResult = {
   entries: ParsedEntry[];
+  price_updates: PriceUpdate[];
   needs_clarification: string | null;
 };
 
@@ -40,6 +43,7 @@ Rules:
 - note: short extra detail worth keeping (e.g. customer name), else null.
 - If something sounds like a sale or expense but the amount is missing or unclear, do NOT guess: leave that entry out and set needs_clarification to one short, friendly question in the same language style the user used.
 - If the message is not about money (greetings, chit-chat), return no entries and needs_clarification null.
+- Price updates: if the trader says what ONE unit of an item now costs THEM to buy, without saying they bought it (e.g. "chicken don go 7,500 per carton", "cost price of turkey na 16k", "fish now 4k per kilo"), put it in price_updates with the cost of ONE unit. Do not create an expense for it. Buying goods ("I buy 10 carton chicken 70k") is an expense with category "stock", not a price update.
 - Never invent entries or amounts that the user did not say.`;
 
 const TOOL: Anthropic.Tool = {
@@ -67,9 +71,21 @@ const TOOL: Anthropic.Tool = {
           required: ["type", "amount_naira", "item", "quantity", "unit", "category", "note"],
         },
       },
+      price_updates: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            item: { type: "string" },
+            unit: { type: ["string", "null"] },
+            unit_cost_naira: { type: "number", description: "Cost of ONE unit in Naira" },
+          },
+          required: ["item", "unit", "unit_cost_naira"],
+        },
+      },
       needs_clarification: { type: ["string", "null"] },
     },
-    required: ["entries", "needs_clarification"],
+    required: ["entries", "price_updates", "needs_clarification"],
   },
 };
 
@@ -88,7 +104,7 @@ export async function parseEntries(text: string): Promise<ParseResult> {
 const JSON_INSTRUCTIONS = `
 
 Reply with ONLY a JSON object, no other text, in exactly this shape:
-{"entries":[{"type":"sale"|"expense","amount_naira":number,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null,"note":string|null}],"needs_clarification":string|null}`;
+{"entries":[{"type":"sale"|"expense","amount_naira":number,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null,"note":string|null}],"price_updates":[{"item":string,"unit":string|null,"unit_cost_naira":number}],"needs_clarification":string|null}`;
 
 async function parseWithGroq(text: string, apiKey: string): Promise<ParseResult> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -161,8 +177,21 @@ function sanitize(raw: ParseResult): ParseResult {
           : null,
       note: str(e.note),
     }));
+  const price_updates = (Array.isArray(raw?.price_updates) ? raw.price_updates : [])
+    .filter(
+      (p) =>
+        typeof p?.item === "string" &&
+        p.item.trim() &&
+        typeof p.unit_cost_naira === "number" &&
+        Number.isFinite(p.unit_cost_naira) &&
+        p.unit_cost_naira > 0 &&
+        p.unit_cost_naira < 1_000_000_000,
+    )
+    .slice(0, 20)
+    .map((p) => ({ item: p.item.trim().toLowerCase(), unit: str(p.unit), unit_cost_naira: p.unit_cost_naira }));
   return {
     entries,
+    price_updates,
     needs_clarification: str(raw?.needs_clarification),
   };
 }

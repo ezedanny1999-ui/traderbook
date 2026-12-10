@@ -16,6 +16,7 @@ Built for **Zura Hack: Beta Edition** (AI & agents track).
 - [x] Step 3: Text entry → AI parsing → confirm → ledger (needs `GROQ_API_KEY` — free — in Vercel)
 - [x] Step 4: Insights page: 7-day chart, best sellers, top expenses
 - [x] Step 5: Voice input (Groq Whisper, free)
+- [x] Real profit: sales − cost of goods − running costs; cost prices learned from purchases; morning price check
 - [x] Step 6: Ask my books + daily summary (AI reads totals computed in code)
 
 ## Run locally

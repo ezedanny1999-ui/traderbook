@@ -4,6 +4,7 @@ import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
 import { entryLabel, formatNaira, startOfLagosDay, totals } from "@/lib/money";
 import { parseEntries } from "@/lib/parse";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { lagosDate, saveWithCosts } from "@/lib/costs";
 import { transcribe } from "@/lib/transcribe";
 
 /**
@@ -59,22 +60,24 @@ export async function POST(request: Request) {
     if (command === "/summary") return NextResponse.json({ reply: await writeSummary(books) });
     if (command === "/undo") return NextResponse.json({ reply: await undo(books.userId) });
 
+    if (/^(same|same price|same prices|no change|nothing change|e still be the same|still the same)\.?!?$/i.test(text)) {
+      await books.db.from("profiles").update({ prices_checked_on: lagosDate() }).eq("id", books.userId);
+      return NextResponse.json({ reply: "Got it 👍 I'll keep using the same cost prices today." });
+    }
+
     const parsed = await parseEntries(text);
-    if (parsed.entries.length > 0) {
-      const rows = parsed.entries.map((e) => ({
-        user_id: books.userId,
-        type: e.type,
-        amount_kobo: Math.round(e.amount_naira * 100),
-        item: e.item,
-        quantity: e.quantity,
-        unit: e.unit,
-        category: e.category,
-        note: e.note,
-        source: "telegram",
-        raw_input: text.slice(0, 1000),
-      }));
-      const { error } = await books.db.from("entries").insert(rows);
-      if (error) throw error;
+    if (parsed.entries.length > 0 || parsed.price_updates.length > 0) {
+      const { rows, newCosts } = await saveWithCosts(
+        books.db,
+        books.userId,
+        parsed.entries,
+        parsed.price_updates,
+        "telegram",
+        text,
+      );
+      if (parsed.price_updates.length > 0) {
+        await books.db.from("profiles").update({ prices_checked_on: lagosDate() }).eq("id", books.userId);
+      }
 
       const todayStart = startOfLagosDay().getTime();
       const today = [
@@ -82,22 +85,31 @@ export async function POST(request: Request) {
         ...rows,
       ];
       const t = totals(today);
-      const lines = parsed.entries.map(
-        (e) =>
-          `${e.type === "sale" ? "➕" : "➖"} ${formatNaira(e.amount_naira * 100)}  ${entryLabel(e)}`,
-      );
+      const lines = rows.map((e) => {
+        const profit =
+          e.type === "sale" && e.cost_kobo != null ? `  (profit ${formatNaira(e.amount_kobo - e.cost_kobo)})` : "";
+        return `${e.type === "sale" ? "➕" : "➖"} ${formatNaira(e.amount_kobo)}  ${entryLabel(e)}${profit}`;
+      });
+      const priceLines = newCosts.map((c) => `🏷️ ${c.item}: ${formatNaira(c.unit_cost_kobo)}${c.unit ? ` per ${c.unit}` : ""}`);
+      const missingCost = rows.find((e) => e.type === "sale" && e.cost_kobo == null && e.item);
       const reply = [
         audio ? `🎤 I heard: "${text}"` : null,
-        "Saved to your books ✅",
+        rows.length ? "Saved to your books ✅" : null,
         ...lines,
-        "",
-        `Today: in ${formatNaira(t.sales)} · out ${formatNaira(t.expenses)} · profit ${formatNaira(t.profit)}`,
+        priceLines.length ? (rows.length ? "\nCost price noted:" : "Cost prices updated ✅") : null,
+        ...priceLines,
+        rows.length
+          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}`
+          : null,
+        missingCost
+          ? `\n❓ How much does one ${missingCost.unit ?? ""} ${missingCost.item} cost you? Reply like "${missingCost.item} 7,000 per ${missingCost.unit ?? "piece"}".`
+          : null,
         parsed.needs_clarification ? `\n❓ ${parsed.needs_clarification}` : null,
-        "Wrong? Send /undo",
+        rows.length ? "Wrong? Send /undo" : null,
       ]
         .filter((l) => l !== null)
         .join("\n");
-      return NextResponse.json({ reply, saved: parsed.entries.length });
+      return NextResponse.json({ reply, saved: rows.length, prices: newCosts.length });
     }
 
     if (parsed.needs_clarification) {

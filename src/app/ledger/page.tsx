@@ -18,7 +18,7 @@ export default async function LedgerPage({ searchParams }: PageProps<"/ledger">)
   const supabase = await createClient();
   let query = supabase
     .from("entries")
-    .select("id, type, amount_kobo, item, quantity, unit, category, note, occurred_at")
+    .select("id, type, amount_kobo, cost_kobo, item, quantity, unit, category, note, occurred_at")
     .order("occurred_at", { ascending: false })
     .limit(500);
   if (range.daysAgo !== null) {

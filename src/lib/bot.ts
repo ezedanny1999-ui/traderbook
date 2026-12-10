@@ -22,7 +22,7 @@ export function checkBotAuth(request: Request): NextResponse | null {
   return null;
 }
 
-const COLUMNS = "id, type, amount_kobo, item, quantity, unit, category, note, occurred_at";
+const COLUMNS = "id, type, amount_kobo, cost_kobo, item, quantity, unit, category, note, occurred_at";
 
 /** Find the TraderBook user linked to a Telegram chat, with their last 30 days of entries. */
 export async function loadBooksForChat(chatId: string) {

@@ -28,6 +28,7 @@ export type EntryRow = {
   id: string;
   type: "sale" | "expense";
   amount_kobo: number;
+  cost_kobo?: number | null;
   item: string | null;
   quantity: number | null;
   unit: string | null;
@@ -36,14 +37,47 @@ export type EntryRow = {
   occurred_at: string;
 };
 
-export function totals(entries: Pick<EntryRow, "type" | "amount_kobo">[]) {
+type TotalsInput = Pick<EntryRow, "type" | "amount_kobo"> & {
+  category?: string | null;
+  cost_kobo?: number | null;
+};
+
+/**
+ * Money maths for a set of entries (all in kobo).
+ * - cash: money in minus money out (including stock bought).
+ * - profit: sales − cost of the goods sold − running costs (expenses that are not stock).
+ *   Sales with no known cost are counted in `salesWithoutCost` so the UI can flag them.
+ */
+export function totals(entries: TotalsInput[]) {
   let sales = 0;
   let expenses = 0;
+  let stockBought = 0;
+  let costOfGoods = 0;
+  let salesWithoutCost = 0;
   for (const e of entries) {
-    if (e.type === "sale") sales += Number(e.amount_kobo);
-    else expenses += Number(e.amount_kobo);
+    const amount = Number(e.amount_kobo);
+    if (e.type === "sale") {
+      sales += amount;
+      if (e.cost_kobo != null) costOfGoods += Number(e.cost_kobo);
+      else salesWithoutCost += amount;
+    } else {
+      expenses += amount;
+      if (e.category === "stock") stockBought += amount;
+    }
   }
-  return { sales, expenses, profit: sales - expenses };
+  const runningCosts = expenses - stockBought;
+  const grossProfit = sales - costOfGoods;
+  return {
+    sales,
+    expenses,
+    cash: sales - expenses,
+    stockBought,
+    runningCosts,
+    costOfGoods,
+    grossProfit,
+    profit: grossProfit - runningCosts,
+    salesWithoutCost,
+  };
 }
 
 /** Human label for an entry, e.g. "6 carton chicken" or "Transport". */

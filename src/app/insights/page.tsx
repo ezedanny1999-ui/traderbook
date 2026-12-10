@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import AskBox from "@/components/AskBox";
 import BottomNav from "@/components/BottomNav";
@@ -70,6 +71,14 @@ export default async function InsightsPage() {
             color="bg-money-out"
           />
         </section>
+
+        <Link
+          href="/prices"
+          className="flex items-center justify-between rounded-3xl bg-white p-5 font-semibold shadow-sm ring-1 ring-black/5"
+        >
+          <span>🏷️ My cost prices</span>
+          <span className="text-brand">→</span>
+        </Link>
 
         <ConnectTelegram linked={books.telegramLinked} />
       </main>

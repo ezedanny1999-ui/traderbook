@@ -241,5 +241,26 @@
         "category": "transport"
       }
     ]
+  },
+  {
+    "input": "chicken don go 7,500 per carton",
+    "expect": [],
+    "price_updates": [
+      {
+        "item": "chicken",
+        "unit_cost_naira": 7500
+      }
+    ]
+  },
+  {
+    "input": "I buy 10 carton chicken 70k",
+    "expect": [
+      {
+        "type": "expense",
+        "amount_naira": 70000,
+        "category": "stock",
+        "quantity": 10
+      }
+    ]
   }
 ]
