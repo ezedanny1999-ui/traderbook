@@ -15,7 +15,7 @@ Built for **Zura Hack: Beta Edition** (AI & agents track).
 - [x] Step 2: Supabase auth + database (email login, onboarding, RLS-protected tables)
 - [x] Step 3: Text entry → AI parsing → confirm → ledger (needs `GROQ_API_KEY` — free — in Vercel)
 - [ ] Step 4: Dashboard + 7-day chart
-- [ ] Step 5: Voice input
+- [x] Step 5: Voice input (Groq Whisper, free)
 - [ ] Step 6: Ask my books + daily summary
 
 ## Run locally

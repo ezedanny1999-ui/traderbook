@@ -32,7 +32,7 @@
 
 ### MVP (must ship)
 - [x] Sign up/login (email + password, Supabase Auth). Business name + language on onboarding. Schema: `supabase/migrations/0001_init.sql`.
-- [ ] Voice input (record in browser → transcribe) **and** text input fallback. (Text input done: `src/components/RecordBox.tsx`.)
+- [x] Voice input (MediaRecorder → `/api/transcribe` → Groq Whisper, `src/lib/transcribe.ts`) **and** text input fallback, both in `src/components/RecordBox.tsx`.
 - [x] LLM parsing into entries (`src/lib/parse.ts`, `/api/parse`; tests: `npm run test:parse`) (multiple entries per message, Naira amounts incl. "45k", "2.5k", "fifteen thousand").
 - [x] Confirm/edit card before saving. Nothing saves without confirmation.
 - [x] Ledger list (newest first, filter today/week/all), with delete (edit = delete + re-add for now). `/ledger`
