@@ -10,6 +10,9 @@ export async function GET(request: Request) {
     .from("profiles")
     .select("telegram_chat_id")
     .not("telegram_chat_id", "is", null);
-  if (error) return NextResponse.json({ error: "Database error" }, { status: 500 });
+  if (error) {
+    console.error("bot users failed", error);
+    return NextResponse.json({ error: "Database error", detail: error.message, code: error.code }, { status: 500 });
+  }
   return NextResponse.json({ chats: (data ?? []).map((p) => ({ chat_id: p.telegram_chat_id })) });
 }
