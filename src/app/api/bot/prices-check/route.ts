@@ -24,7 +24,9 @@ export async function POST(request: Request) {
     .maybeSingle();
   const costs = await loadCosts(books.db, books.userId);
   const items = Object.entries(costs).slice(0, 12);
-  if (items.length === 0 || profile?.prices_checked_on === lagosDate()) {
+  const today = lagosDate();
+  const anyPriceSetToday = items.some(([, c]) => lagosDate(new Date(c.updated_at)) === today);
+  if (items.length === 0 || anyPriceSetToday || profile?.prices_checked_on === today) {
     return NextResponse.json({ reply: "", skip: true });
   }
 

@@ -34,8 +34,11 @@ export default async function HomePage() {
   ]);
   const today = (data ?? []) as EntryRow[];
   const t = totals(today);
+  // Ask only if there are prices, none was set today, and the trader hasn't confirmed today.
+  const todayStr = lagosDate();
+  const anyPriceSetToday = Object.values(costs).some((c) => lagosDate(new Date(c.updated_at)) === todayStr);
   const needsPriceCheck =
-    Object.keys(costs).length > 0 && profile.prices_checked_on !== lagosDate();
+    Object.keys(costs).length > 0 && !anyPriceSetToday && profile.prices_checked_on !== todayStr;
 
   return (
     <>
