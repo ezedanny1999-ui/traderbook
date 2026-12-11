@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { signOut } from "@/app/actions";
+import { Settings } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import EntryList from "@/components/EntryList";
 import PriceCheckCard from "@/components/PriceCheckCard";
@@ -48,15 +47,13 @@ export default async function HomePage() {
             <p className="text-sm text-foreground/60">Welcome back</p>
             <h1 className="text-2xl font-extrabold">{profile.business_name}</h1>
           </div>
-          <form action={signOut}>
-            <button
-              type="submit"
-              aria-label="Sign out"
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-foreground/70 ring-1 ring-black/5"
-            >
-              <LogOut size={20} />
-            </button>
-          </form>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-foreground/70 ring-1 ring-black/5"
+          >
+            <Settings size={20} />
+          </Link>
         </header>
 
         {needsPriceCheck && <PriceCheckCard costs={costs} />}

@@ -179,3 +179,59 @@ export async function createTelegramLinkCode(): Promise<{ code: string } | { err
   }
   return { code };
 }
+
+/** Business name and language, from the settings page. */
+export async function updateSettings(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const businessName = String(formData.get("business_name") ?? "").trim().slice(0, 80);
+  const language = String(formData.get("preferred_language") ?? "en");
+  if (businessName) {
+    await supabase
+      .from("profiles")
+      .update({
+        business_name: businessName,
+        preferred_language: LANGUAGES.includes(language) ? language : "en",
+      })
+      .eq("id", user.id);
+  }
+  revalidatePath("/", "layout");
+  redirect("/settings?done=saved");
+}
+
+/** Fill the account with a realistic past week (for demos and judges). */
+export async function loadSampleWeek() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { sampleWeek } = await import("@/lib/sample");
+  const { costs, entries } = sampleWeek();
+  const a = await supabase.from("item_costs").insert(costs.map((c) => ({ ...c, user_id: user.id })));
+  const b = await supabase.from("entries").insert(entries.map((e) => ({ ...e, user_id: user.id })));
+  if (a.error || b.error) {
+    console.error("loadSampleWeek failed", a.error ?? b.error);
+    redirect("/settings?done=error");
+  }
+  revalidatePath("/", "layout");
+  redirect("/settings?done=sample");
+}
+
+/** Delete every entry and cost price in this account. Requires ticking the confirm box. */
+export async function clearMyData(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  if (formData.get("confirm") !== "yes") redirect("/settings?done=confirm");
+  await supabase.from("entries").delete().eq("user_id", user.id);
+  await supabase.from("item_costs").delete().eq("user_id", user.id);
+  await supabase.from("profiles").update({ prices_checked_on: null }).eq("id", user.id);
+  revalidatePath("/", "layout");
+  redirect("/settings?done=cleared");
+}

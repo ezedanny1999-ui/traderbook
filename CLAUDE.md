@@ -39,7 +39,7 @@
 - [x] Dashboard: today's totals on `/home`; `/insights` has the 7-day bar chart, best sellers, top expenses. Bottom nav: Record / My books / Insights.
 - [x] "Ask my books" box (`/api/ask`, facts built in `src/lib/insights.ts`): questions like "How much did I spend on transport this week?" answered from the user's own data.
 - [x] Daily summary generated on demand (button) in plain language (`/api/summary`).
-- [ ] Mobile-first, clean UI, big tap targets, Naira formatting everywhere.
+- [x] Mobile-first, clean UI, big tap targets, Naira formatting everywhere. Installable (manifest + icons), loading skeletons, `/settings` (profile, language, `loadSampleWeek` demo data from `src/lib/sample.ts`, delete data).
 
 ### Stretch (only after MVP is deployed and working)
 1. Pidgin/Igbo/Yoruba voice support beyond what the STT handles by default; reply in the user's language.
