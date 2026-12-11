@@ -40,3 +40,11 @@ Cost prices change often, so each morning the bot asks whether they changed.
 Replies need no special handling: they arrive in Workflow 1 like any message.
 `/api/bot/message` understands "same" (keeps prices, marks today as checked) and price updates by text or voice,
 e.g. "chicken don go 7,500 per carton". Web app and Telegram share the same "checked today" flag, so the trader is never asked twice.
+
+## Built workflows (n8n Cloud)
+- **TraderBook — Telegram chat**: Telegram Trigger → typing → voice or text → `/api/bot/message` → reply.
+- **TraderBook — Evening recap**: daily 20:00 Africa/Lagos → `/api/bot/users` → `/api/bot/summary` per chat → send.
+- **TraderBook — Morning price check**: daily 07:30 Africa/Lagos → `/api/bot/users` → `/api/bot/prices-check` per chat → send if `skip` is false.
+
+Credentials used: **TraderBook Telegram Bot** (Telegram API, BotFather token) and **TraderBook Bot Secret**
+(HTTP templated custom auth, header `Authorization: Bearer {{api_key}}`, api_key = `BOT_SECRET`).
