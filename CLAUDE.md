@@ -45,7 +45,7 @@
 1. Pidgin/Igbo/Yoruba voice support beyond what the STT handles by default; reply in the user's language.
 2. Telegram bot via n8n. **App side done:** `/api/bot/message`, `/api/bot/summary`, `/api/bot/users` (Bearer `BOT_SECRET`, service-role client in `src/lib/supabase/admin.ts`), Connect Telegram card on `/insights`, migration `0002_telegram.sql`. Workflow guide: `docs/n8n-telegram.md`. n8n workflows built as the single "TraderBook Agent" workflow in n8n (Daniel's instance).
 3. Scheduled daily summary push at 8 pm (`/api/bot/summary`) and morning price check (`/api/bot/prices-check`), both via n8n.
-4. Export a monthly statement PDF ("show this to a lender").
+4. ~~Export a monthly statement PDF~~ **Done (Day 5):** `/reports` with This month / Last month / This year / Last year (`src/lib/periods.ts`, `src/lib/reports.ts`, `src/components/ReportView.tsx`). Running periods compare like-for-like (same days of the previous period). AI recap via `/api/report-recap`; print → PDF statement. Telegram: `/month` command, and `/api/bot/summary` with `period: "last-month"` for the 1st-of-month message.
 5. Customer credit tracking ("Mama Ngozi owes me 5k").
 
 ### Out of scope

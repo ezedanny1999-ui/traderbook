@@ -1,7 +1,7 @@
 import { startOfLagosDay } from "@/lib/money";
 
 /**
- * A realistic past week for a frozen-food seller, for demos.
+ * A realistic six weeks for a frozen-food seller, for demos.
  * Today is left empty so a live demo shows today's numbers changing.
  */
 const COSTS = {
@@ -60,10 +60,17 @@ export function sampleWeek(now = new Date()) {
     unit: c.unit,
     unit_cost_kobo: c.cost * 100,
     source: "manual",
-    created_at: new Date(startOfLagosDay(7, now).getTime() + 7 * 3600 * 1000).toISOString(),
+    created_at: new Date(startOfLagosDay(43, now).getTime() + 7 * 3600 * 1000).toISOString(),
   }));
 
-  const entries = WEEK.map(([daysAgo, hour, kind, what, n], i) => {
+  // Six weeks of trading: this week's pattern repeated back in time, a little different each week.
+  const rows = [0, 1, 2, 3, 4, 5].flatMap((w) =>
+    WEEK.filter((row, i) => !(w > 0 && row[2] === "sell" && (i + w) % 5 === 0)).map(
+      ([daysAgo, hour, kind, what, n]) => [daysAgo + 7 * w, hour, kind, what, n] as Row,
+    ),
+  );
+
+  const entries = rows.map(([daysAgo, hour, kind, what, n], i) => {
     const occurred_at = new Date(
       startOfLagosDay(daysAgo, now).getTime() + hour * 3600 * 1000 + ((i * 7) % 50) * 60 * 1000,
     ).toISOString();

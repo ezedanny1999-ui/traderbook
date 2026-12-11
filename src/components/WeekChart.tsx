@@ -17,7 +17,7 @@ export default function WeekChart({ data }: { data: DayPoint[] }) {
             tickLine={false}
             axisLine={false}
             fontSize={11}
-            width={48}
+            width={64}
             tickFormatter={(v: number) => `₦${compact.format(v)}`}
           />
           <Tooltip

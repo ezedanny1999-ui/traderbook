@@ -41,3 +41,21 @@ FACTS:
 ${JSON.stringify(facts)}`;
   return complete(system, "Write today's recap.");
 }
+
+/** Plain-language recap of a month or a year. All figures come from reportFacts (calculated in code). */
+export async function writePeriodRecap(
+  who: { businessName: string; language: string },
+  facts: Record<string, unknown>,
+): Promise<string> {
+  const system = `You write a short month or year recap for "${who.businessName}", a small Nigerian trader.
+Use ONLY the FACTS JSON. Numbers are already calculated: copy them exactly, never calculate anything yourself.
+Write 3-4 short, warm sentences in ${LANGUAGE_NAMES[who.language] ?? "simple English"}:
+1) sales and real profit (or loss) for the period, and how they compare with the previous period (use the given % changes; if there is no earlier data, say this is the first one),
+2) the best seller and the biggest running cost,
+3) one practical tip for the next month or year. If took_more_than_profit_warning is true, the tip must gently warn they took more for themselves than the business made.
+If period_still_running is true, say "so far". No markdown, no greeting line, no accounting jargon.
+
+FACTS:
+${JSON.stringify(facts)}`;
+  return complete(system, "Write the recap.");
+}

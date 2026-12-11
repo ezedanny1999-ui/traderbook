@@ -5,6 +5,7 @@ import BottomNav from "@/components/BottomNav";
 import ConnectTelegram from "@/components/ConnectTelegram";
 import SummaryCard from "@/components/SummaryCard";
 import WeekChart from "@/components/WeekChart";
+import RankCard from "@/components/RankCard";
 import { loadBooks } from "@/lib/data";
 import { last7Days, topExpenses, topItems } from "@/lib/insights";
 import { formatNaira, startOfLagosDay, totals } from "@/lib/money";
@@ -18,7 +19,7 @@ export default async function InsightsPage() {
   const week = books.entries.filter((e) => new Date(e.occurred_at).getTime() >= weekStart);
   const t = totals(week);
   const items = topItems(week).slice(0, 5);
-  const expenses = topExpenses(week).slice(0, 5);
+  const expenses = topExpenses(week).filter((e) => e.name !== "stock" && e.name !== "personal").slice(0, 5);
   const maxItem = items[0]?.kobo ?? 1;
   const maxExpense = expenses[0]?.kobo ?? 1;
 
@@ -64,8 +65,8 @@ export default async function InsightsPage() {
             color="bg-money-in"
           />
           <RankCard
-            title="Where your money went"
-            empty="No expenses recorded this week."
+            title="Running costs this week"
+            empty="No running costs recorded this week."
             rows={expenses}
             max={maxExpense}
             color="bg-money-out"
@@ -84,45 +85,5 @@ export default async function InsightsPage() {
       </main>
       <BottomNav />
     </>
-  );
-}
-
-function RankCard({
-  title,
-  empty,
-  rows,
-  max,
-  color,
-}: {
-  title: string;
-  empty: string;
-  rows: { name: string; kobo: number; count: number }[];
-  max: number;
-  color: string;
-}) {
-  return (
-    <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-foreground/60">{empty}</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {rows.map((r) => (
-            <li key={r.name}>
-              <div className="flex justify-between text-sm">
-                <span className="font-semibold capitalize">{r.name}</span>
-                <span className="font-semibold">{formatNaira(r.kobo)}</span>
-              </div>
-              <div className="mt-1 h-2.5 rounded-full bg-background">
-                <div
-                  className={`h-2.5 rounded-full ${color}`}
-                  style={{ width: `${Math.max(4, (r.kobo / max) * 100)}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }

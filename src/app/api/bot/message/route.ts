@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { answerQuestion, writeSummary } from "@/lib/agent";
+import { answerQuestion, writePeriodRecap, writeSummary } from "@/lib/agent";
+import { resolvePeriod } from "@/lib/periods";
+import { buildReport, fetchEntriesBetween, reportFacts } from "@/lib/reports";
 import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
 import { entryLabel, formatNaira, startOfLagosDay, totals } from "@/lib/money";
 import { parseEntries, type FollowUp } from "@/lib/parse";
@@ -58,6 +60,7 @@ export async function POST(request: Request) {
     const command = text.toLowerCase().split(/\s+/)[0];
     if (command === "/start" || command === "/help") return NextResponse.json({ reply: helpText() });
     if (command === "/summary") return NextResponse.json({ reply: await writeSummary(books) });
+    if (command === "/month") return NextResponse.json({ reply: await monthReply(books, "this-month") });
     if (command === "/undo") return NextResponse.json({ reply: await undo(books.userId) });
 
     if (/^(same|same price|same prices|no change|nothing change|e still be the same|still the same)\.?!?$/i.test(text)) {
@@ -151,6 +154,22 @@ async function rememberQuestion(
     .eq("id", books.userId);
 }
 
+/** "/month": this month so far, from the same report code as the web app. */
+async function monthReply(
+  books: { db: ReturnType<typeof createAdminClient>; userId: string; businessName: string; language: string },
+  key: "this-month",
+) {
+  const period = resolvePeriod(key);
+  const [entries, prev] = await Promise.all([
+    fetchEntriesBetween(books.db, period.start, period.end, books.userId),
+    fetchEntriesBetween(books.db, period.prevStart, period.prevEnd, books.userId),
+  ]);
+  if (entries.length === 0) return `Nothing recorded for ${period.label} yet.`;
+  const report = buildReport(period, entries, prev);
+  const recap = await writePeriodRecap(books, reportFacts(report, books.businessName));
+  return `📅 ${period.label} so far\n\n${recap}\n\nSales: ${formatNaira(report.totals.sales)} · Real profit: ${formatNaira(report.totals.profit)}`;
+}
+
 async function link(chatId: string, rawCode: string): Promise<string> {
   const db = createAdminClient();
   const code = rawCode.toUpperCase();
@@ -198,6 +217,7 @@ function helpText() {
     "",
     'Ask questions: "How much I spend this week?"',
     "/summary — today's recap",
+    "/month — this month so far",
     "/undo — remove the last thing you saved",
   ].join("\n");
 }

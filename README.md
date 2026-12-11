@@ -21,6 +21,7 @@ Most market traders keep no records. They see money coming in but can't tell sal
 3. **Real profit.** Profit = sales − cost of the goods sold − running costs. TraderBook learns cost prices from purchases (*"I buy 10 carton chicken 200k"* → ₦20,000 a carton) and asks each morning whether prices changed. Each sale keeps the cost price of its day.
 4. **Business and personal money apart.** Food the trader eats, school fees and family spending count as *money taken for yourself*: they leave the cash but don't reduce business profit. TraderBook shows what's **left to grow the business** and warns when the trader takes more than the business made.
 5. **Reports back.** *Ask my books* answers questions like *"How much I spend on transport this week?"*. Insights shows a 7-day chart, best sellers and biggest costs. Every evening at 8pm the trader gets a plain-language recap on Telegram.
+6. **Monthly and yearly reports.** Sales, cost of goods, running costs, real profit and what's left to grow the business, compared with the previous month or year (like-for-like while a month is still running), with an AI summary and a statement the trader can download as a PDF and show a lender. On the 1st of each month the Telegram bot sends last month's summary.
 
 ## How it's built
 
@@ -49,7 +50,8 @@ Trader ──voice/text──► Telegram ─► n8n workflow ─────┤
 | `src/lib/parse.ts` | AI parsing of messages into entries and price updates |
 | `src/lib/costs.ts` | Learning cost prices, cost of goods on each sale |
 | `src/lib/money.ts` | All money maths: profit, cash, personal, left to grow |
-| `src/lib/agent.ts` | "Ask my books" and the daily recap |
+| `src/lib/agent.ts` | "Ask my books", daily, monthly and yearly recaps |
+| `src/lib/reports.ts`, `src/lib/periods.ts` | Monthly and yearly reports in Lagos time |
 | `src/app/api/bot/*` | Endpoints the n8n Telegram agent calls |
 | `supabase/migrations/` | Database schema and security rules |
 | `tests/parse.cases.json` | Real-style trader messages used to test the AI |
