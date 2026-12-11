@@ -4,7 +4,7 @@
 
 TraderBook is a voice-first AI bookkeeping agent for small Nigerian traders. A trader sends a voice note or a text in English or Pidgin, such as *"I sell 6 carton chicken 45k, I pay 3k transport"*, and TraderBook records it, works out the **real profit** (not just cash in hand), and reports back every day, on the web and on Telegram.
 
-Built solo by **Emmanuel Eze** for **Zura Hack: Beta Edition** (AI & agents track).
+Built solo by **Daniel Eze** for **Zura Hack: Beta Edition** (AI & agents track).
 
 - **Live app:** https://traderbook-swart.vercel.app
 - **Telegram bot:** [@TraderBookNGBot](https://t.me/TraderBookNGBot), connected from the app under Insights → Connect Telegram

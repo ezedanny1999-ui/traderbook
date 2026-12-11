@@ -1,6 +1,6 @@
 # CLAUDE.md — TraderBook (Zura Hack: Beta Edition)
 
-> Working name: **TraderBook** (rename freely). Builder: Emmanuel Eze (solo).
+> Working name: **TraderBook** (rename freely). Builder: Daniel Eze (solo).
 > Read this whole file before writing code. Keep it updated as decisions change.
 
 ## 1. Hackathon constraints (non-negotiable)
