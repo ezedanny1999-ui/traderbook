@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         priceLines.length ? (rows.length ? "\nCost price noted:" : "Cost prices updated ✅") : null,
         ...priceLines,
         rows.length
-          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}${t.personal ? `\nTaken for yourself: ${formatNaira(t.personal)} (not a business cost)` : ""}`
+          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}${t.personal ? `\nTaken for yourself: ${formatNaira(t.personal)} → left to grow your business: ${t.leftToGrow < 0 ? "−" : ""}${formatNaira(Math.abs(t.leftToGrow))}${t.leftToGrow < 0 ? "\n⚠️ You took more than the business made today. That money is coming from your capital." : ""}` : ""}`
           : null,
         missingCost
           ? `\n❓ How much does one ${missingCost.unit ?? ""} ${missingCost.item} cost you? Reply like "${missingCost.item} 7,000 per ${missingCost.unit ?? "piece"}".`

@@ -43,11 +43,22 @@ export default function ProfitCard({ t, title }: { t: Totals; title: string }) {
       </div>
 
       {t.personal > 0 && (
-        <p className="mt-3 rounded-2xl bg-white/10 p-3 text-sm">
-          <span className="text-white/70">Money you took for yourself: </span>
-          <span className="font-bold">{formatNaira(t.personal)}</span>
-          <span className="block text-xs text-white/55">Not counted as a business cost, so your profit stays honest.</span>
-        </p>
+        <div className="mt-3 rounded-2xl bg-white/10 p-4 text-sm">
+          <Row label="Profit" value={formatNaira(t.profit)} />
+          <Row label="− Money you took for yourself" value={formatNaira(t.personal)} hint="food, family…" />
+          <div className="my-1 border-t border-white/20" />
+          <Row
+            label={t.leftToGrow >= 0 ? "= Left to grow your business" : "= Taken from your capital"}
+            value={formatNaira(Math.abs(t.leftToGrow))}
+            bold
+          />
+          {t.leftToGrow < 0 && (
+            <p className="mt-3 rounded-xl bg-amber-300/25 p-3 text-amber-50">
+              ⚠️ You took more for yourself than the business made. Careful, this money is coming from your
+              capital, the money you use to buy goods.
+            </p>
+          )}
+        </div>
       )}
     </section>
   );

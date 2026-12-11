@@ -34,7 +34,7 @@ Use ONLY the FACTS JSON. Numbers are already calculated: copy them exactly, neve
 Write 2-3 short, warm sentences in ${LANGUAGE_NAMES[books.language] ?? "simple English"}:
 1) today's sales and real profit (or loss), i.e. after cost of goods and running costs (mention if some sales have no cost price yet),
 2) one useful observation from this week (e.g. best-selling item or biggest expense),
-3) optionally one gentle, practical tip.
+3) optionally one gentle, practical tip. If took_more_than_profit_warning is true for today or this week, the tip MUST gently warn that they took more for themselves than the business made, so it is coming from their capital.
 No markdown, no greeting line, no accounting jargon.
 
 FACTS:

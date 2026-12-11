@@ -80,6 +80,8 @@ export function totals(entries: TotalsInput[]) {
     costOfGoods,
     grossProfit,
     profit: grossProfit - runningCosts,
+    /** Profit minus what the owner took for themselves: what is really left to grow the business. */
+    leftToGrow: grossProfit - runningCosts - personal,
     salesWithoutCost,
   };
 }
