@@ -41,10 +41,11 @@ Replies need no special handling: they arrive in Workflow 1 like any message.
 `/api/bot/message` understands "same" (keeps prices, marks today as checked) and price updates by text or voice,
 e.g. "chicken don go 7,500 per carton". Web app and Telegram share the same "checked today" flag, so the trader is never asked twice.
 
-## Built workflows (n8n Cloud)
-- **TraderBook — Telegram chat**: Telegram Trigger → typing → voice or text → `/api/bot/message` → reply.
-- **TraderBook — Evening recap**: daily 20:00 Africa/Lagos → `/api/bot/users` → `/api/bot/summary` per chat → send.
-- **TraderBook — Morning price check**: daily 07:30 Africa/Lagos → `/api/bot/users` → `/api/bot/prices-check` per chat → send if `skip` is false.
+## Built workflow (n8n Cloud): "TraderBook Agent"
+One canvas, three triggers, each with a plain-language sticky note:
+1. **Talking with traders**: Telegram message → "typing…" → voice note or text → `/api/bot/message` → reply.
+2. **Evening summary**: daily 20:00 Africa/Lagos → `/api/bot/users` → `/api/bot/summary` per chat → send.
+3. **Morning price check**: daily 07:30 Africa/Lagos → `/api/bot/users` → `/api/bot/prices-check` per chat → send if `skip` is false.
 
-Credentials used: **TraderBook Telegram Bot** (Telegram API, BotFather token) and **TraderBook Bot Secret**
-(HTTP templated custom auth, header `Authorization: Bearer {{api_key}}`, api_key = `BOT_SECRET`).
+Credentials: Telegram API (BotFather token, bot @TraderBookNGBot) and Header Auth (`Authorization: Bearer <BOT_SECRET>`).
+Supabase note: the service role needs table grants (`supabase/migrations/0004_service_role_grants.sql`).
