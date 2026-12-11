@@ -4,7 +4,8 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { createTelegramLinkCode } from "@/app/actions";
 
-const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+// Public bot username (not a secret). An env var can override it.
+const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "TraderBookNGBot";
 
 export default function ConnectTelegram({ linked }: { linked: boolean }) {
   const [code, setCode] = useState<string | null>(null);
