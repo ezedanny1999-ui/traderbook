@@ -68,6 +68,7 @@ function periodFacts(label: string, list: EntryRow[]) {
     real_profit_is_a_loss: t.profit < 0,
     sales_with_no_cost_price_yet: formatNaira(t.salesWithoutCost),
     stock_bought: formatNaira(t.stockBought),
+    money_taken_for_personal_use: formatNaira(t.personal),
     all_money_out: formatNaira(t.expenses),
     cash_in_minus_out: formatNaira(t.cash),
     number_of_sales: list.filter((e) => e.type === "sale").length,

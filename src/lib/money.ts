@@ -45,13 +45,15 @@ type TotalsInput = Pick<EntryRow, "type" | "amount_kobo"> & {
 /**
  * Money maths for a set of entries (all in kobo).
  * - cash: money in minus money out (including stock bought).
- * - profit: sales − cost of the goods sold − running costs (expenses that are not stock).
+ * - profit: sales − cost of the goods sold − running costs (expenses that are not stock or personal).
+ * - personal: money the trader took for themselves (not a business cost, still leaves the cash).
  *   Sales with no known cost are counted in `salesWithoutCost` so the UI can flag them.
  */
 export function totals(entries: TotalsInput[]) {
   let sales = 0;
   let expenses = 0;
   let stockBought = 0;
+  let personal = 0;
   let costOfGoods = 0;
   let salesWithoutCost = 0;
   for (const e of entries) {
@@ -63,15 +65,17 @@ export function totals(entries: TotalsInput[]) {
     } else {
       expenses += amount;
       if (e.category === "stock") stockBought += amount;
+      else if (e.category === "personal") personal += amount;
     }
   }
-  const runningCosts = expenses - stockBought;
+  const runningCosts = expenses - stockBought - personal;
   const grossProfit = sales - costOfGoods;
   return {
     sales,
     expenses,
     cash: sales - expenses,
     stockBought,
+    personal,
     runningCosts,
     costOfGoods,
     grossProfit,

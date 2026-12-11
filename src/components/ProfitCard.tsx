@@ -41,6 +41,14 @@ export default function ProfitCard({ t, title }: { t: Totals; title: string }) {
           </p>
         </div>
       </div>
+
+      {t.personal > 0 && (
+        <p className="mt-3 rounded-2xl bg-white/10 p-3 text-sm">
+          <span className="text-white/70">Money you took for yourself: </span>
+          <span className="font-bold">{formatNaira(t.personal)}</span>
+          <span className="block text-xs text-white/55">Not counted as a business cost, so your profit stays honest.</span>
+        </p>
+      )}
     </section>
   );
 }

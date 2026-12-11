@@ -57,6 +57,10 @@ Inventory management, multi-user businesses, payments, accounting standards.
 - Each sale stores `cost_kobo` frozen at save time, so later price changes don't rewrite history. Logic: `src/lib/costs.ts` (`planSave`, `saveWithCosts`), maths: `totals()` in `src/lib/money.ts`.
 - Morning price check: `profiles.prices_checked_on` shared by web (`PriceCheckCard`) and Telegram. Migration `0003_costs.sql`.
 
+### Personal spending + follow-up answers (added Day 5)
+- Expense category `personal` (food they eat, family, school fees…) is excluded from running costs and profit, shown as "Money you took for yourself". Still counts in cash.
+- When the AI asks a clarification question, the next reply is parsed with context (`FollowUp` in `src/lib/parse.ts`) and an "already saved" list so nothing is duplicated. Bot stores it in `profiles.bot_pending` for 15 min (migration `0005_bot_followup.sql`); web keeps it in `RecordBox` state.
+
 ## 4. Tech stack
 
 - **Framework:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + lucide-react icons. (shadcn/ui skipped: its registry is unreachable from the build workspace; hand-rolled Tailwind components instead.)

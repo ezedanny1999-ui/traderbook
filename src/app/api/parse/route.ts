@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { parseEntries, ParseUnavailableError } from "@/lib/parse";
+import { parseEntries, ParseUnavailableError, type FollowUp } from "@/lib/parse";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -21,7 +21,16 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await parseEntries(text);
+    const f = body?.followUp;
+    const followUp: FollowUp | null =
+      f && typeof f.previous === "string" && typeof f.question === "string"
+        ? {
+            previous: f.previous.slice(0, 1000),
+            question: f.question.slice(0, 300),
+            alreadySaved: Array.isArray(f.alreadySaved) ? f.alreadySaved.slice(0, 20).map((x: unknown) => String(x).slice(0, 120)) : [],
+          }
+        : null;
+    const result = await parseEntries(text, followUp);
     return NextResponse.json(result);
   } catch (err) {
     console.error("parse failed", err);

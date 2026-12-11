@@ -262,5 +262,35 @@
         "quantity": 10
       }
     ]
+  },
+  {
+    "input": "I bought fruits that I eat for 2,000 naira",
+    "expect": [
+      {
+        "type": "expense",
+        "amount_naira": 2000,
+        "category": "personal"
+      }
+    ]
+  },
+  {
+    "input": "I pay my children school fees 50k",
+    "expect": [
+      {
+        "type": "expense",
+        "amount_naira": 50000,
+        "category": "personal"
+      }
+    ]
+  },
+  {
+    "input": "I pay my boy wey dey help me for shop 3k",
+    "expect": [
+      {
+        "type": "expense",
+        "amount_naira": 3000,
+        "category": "staff"
+      }
+    ]
   }
 ]

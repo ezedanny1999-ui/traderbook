@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { answerQuestion, writeSummary } from "@/lib/agent";
 import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
 import { entryLabel, formatNaira, startOfLagosDay, totals } from "@/lib/money";
-import { parseEntries } from "@/lib/parse";
+import { parseEntries, type FollowUp } from "@/lib/parse";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lagosDate, saveWithCosts } from "@/lib/costs";
 import { transcribe } from "@/lib/transcribe";
@@ -65,7 +65,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ reply: "Got it 👍 I'll keep using the same cost prices today." });
     }
 
-    const parsed = await parseEntries(text);
+    const followUp = books.pending;
+    const parsed = await parseEntries(text, followUp);
     if (parsed.entries.length > 0 || parsed.price_updates.length > 0) {
       const { rows, newCosts } = await saveWithCosts(
         books.db,
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
         return `${e.type === "sale" ? "➕" : "➖"} ${formatNaira(e.amount_kobo)}  ${entryLabel(e)}${profit}`;
       });
       const priceLines = newCosts.map((c) => `🏷️ ${c.item}: ${formatNaira(c.unit_cost_kobo)}${c.unit ? ` per ${c.unit}` : ""}`);
+      await rememberQuestion(books, parsed.needs_clarification, text, followUp, rows.map((r) => `${formatNaira(r.amount_kobo)} ${entryLabel(r)}`));
       const missingCost = rows.find((e) => e.type === "sale" && e.cost_kobo == null && e.item);
       const reply = [
         audio ? `🎤 I heard: "${text}"` : null,
@@ -99,7 +101,7 @@ export async function POST(request: Request) {
         priceLines.length ? (rows.length ? "\nCost price noted:" : "Cost prices updated ✅") : null,
         ...priceLines,
         rows.length
-          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}`
+          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}${t.personal ? `\nTaken for yourself: ${formatNaira(t.personal)} (not a business cost)` : ""}`
           : null,
         missingCost
           ? `\n❓ How much does one ${missingCost.unit ?? ""} ${missingCost.item} cost you? Reply like "${missingCost.item} 7,000 per ${missingCost.unit ?? "piece"}".`
@@ -113,8 +115,10 @@ export async function POST(request: Request) {
     }
 
     if (parsed.needs_clarification) {
+      await rememberQuestion(books, parsed.needs_clarification, text, followUp, []);
       return NextResponse.json({ reply: parsed.needs_clarification });
     }
+    if (followUp) await rememberQuestion(books, null, text, null, []);
 
     // Not a sale or expense: treat it as a question about the books.
     return NextResponse.json({ reply: await answerQuestion(books, text) });
@@ -124,6 +128,27 @@ export async function POST(request: Request) {
       reply: "Sorry, something went wrong on my side. Please try again in a minute.",
     });
   }
+}
+
+/** Remember (or clear) the question we just asked, so a short reply like "47k" can finish the entry. */
+async function rememberQuestion(
+  books: { db: ReturnType<typeof createAdminClient>; userId: string },
+  question: string | null,
+  text: string,
+  followUp: FollowUp | null,
+  savedNow: string[],
+) {
+  const pending = question
+    ? {
+        previous: followUp ? `${followUp.previous} … ${text}` : text,
+        question,
+        alreadySaved: [...(followUp?.alreadySaved ?? []), ...savedNow].slice(-20),
+      }
+    : null;
+  await books.db
+    .from("profiles")
+    .update({ bot_pending: pending, bot_pending_at: pending ? new Date().toISOString() : null })
+    .eq("id", books.userId);
 }
 
 async function link(chatId: string, rawCode: string): Promise<string> {

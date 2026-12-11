@@ -2,6 +2,7 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { startOfLagosDay, type EntryRow } from "@/lib/money";
+import type { FollowUp } from "@/lib/parse";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Check the `Authorization: Bearer <BOT_SECRET>` header sent by n8n. */
@@ -29,7 +30,7 @@ export async function loadBooksForChat(chatId: string) {
   const db = createAdminClient();
   const { data: profile } = await db
     .from("profiles")
-    .select("id, business_name, preferred_language")
+    .select("*")
     .eq("telegram_chat_id", chatId)
     .maybeSingle();
   if (!profile) return null;
@@ -48,7 +49,19 @@ export async function loadBooksForChat(chatId: string) {
     businessName: (profile.business_name as string) ?? "",
     language: (profile.preferred_language as string) ?? "en",
     entries: (entries ?? []) as EntryRow[],
+    pending: freshPending(profile.bot_pending, profile.bot_pending_at),
   };
+}
+
+const PENDING_MINUTES = 15;
+
+/** A clarification question the bot asked recently, if still fresh. */
+function freshPending(pending: unknown, at: unknown): FollowUp | null {
+  if (!pending || typeof at !== "string") return null;
+  if (Date.now() - new Date(at).getTime() > PENDING_MINUTES * 60 * 1000) return null;
+  const p = pending as Partial<FollowUp>;
+  if (typeof p.previous !== "string" || typeof p.question !== "string") return null;
+  return { previous: p.previous, question: p.question, alreadySaved: Array.isArray(p.alreadySaved) ? p.alreadySaved.map(String) : [] };
 }
 
 export const NOT_LINKED_REPLY =

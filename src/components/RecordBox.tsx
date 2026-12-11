@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { saveEntries, type NewEntry } from "@/app/actions";
 import { normItem, saleCost, type CostMap, type PriceUpdate } from "@/lib/costs";
+import type { FollowUp } from "@/lib/parse";
 import { formatNaira } from "@/lib/money";
 
 const CATEGORIES = [
@@ -25,7 +26,7 @@ const CATEGORIES = [
   "rent",
   "staff",
   "electricity",
-  "food",
+  "personal",
   "other",
 ];
 
@@ -67,6 +68,9 @@ export default function RecordBox({ costs }: { costs: CostMap }) {
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [prices, setPrices] = useState<PriceUpdate[]>([]);
+  // A question we asked about the last message ("How much did you sell the chicken for?").
+  const [pendingQuestion, setPendingQuestion] = useState<{ previous: string; question: string } | null>(null);
+  const [followUp, setFollowUp] = useState<FollowUp | null>(null);
   const [rawInput, setRawInput] = useState<string | null>(null);
   const [source, setSource] = useState<"voice" | "text" | "manual">("text");
   const [recording, setRecording] = useState(false);
@@ -86,7 +90,7 @@ export default function RecordBox({ costs }: { costs: CostMap }) {
       const res = await fetch("/api/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: input }),
+        body: JSON.stringify({ text: input, followUp }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -94,7 +98,20 @@ export default function RecordBox({ costs }: { costs: CostMap }) {
         if (data.manual) startManual(text);
         return;
       }
+      setFollowUp(null);
+      setPendingQuestion(
+        data.needs_clarification
+          ? { previous: followUp ? `${followUp.previous} … ${input}` : input, question: data.needs_clarification }
+          : null,
+      );
       if (data.entries.length === 0 && (data.price_updates ?? []).length === 0) {
+        if (data.needs_clarification) {
+          setFollowUp({
+            previous: followUp ? `${followUp.previous} … ${input}` : input,
+            question: data.needs_clarification,
+            alreadySaved: followUp?.alreadySaved ?? [],
+          });
+        }
         setMessage({
           kind: "info",
           text:
@@ -218,25 +235,37 @@ export default function RecordBox({ costs }: { costs: CostMap }) {
       setMessage({ kind: "error", text: result.error });
       return;
     }
+    if (pendingQuestion) {
+      setFollowUp({
+        previous: pendingQuestion.previous,
+        question: pendingQuestion.question,
+        alreadySaved: drafts.map((d) => `₦${d.amount_naira} ${d.item ?? d.category ?? d.type}`),
+      });
+    }
     const n = drafts.length;
     const p = prices.length;
     setDrafts(null);
     setPrices([]);
     setText("");
     setRawInput(null);
-    setMessage({
-      kind: "ok",
-      text:
-        n === 0
-          ? "Cost prices updated ✅"
-          : `${n === 1 ? "Saved to your books" : `${n} entries saved`}${p ? " and prices updated" : ""} ✅`,
-    });
+    const savedText =
+      n === 0
+        ? "Cost prices updated ✅"
+        : `${n === 1 ? "Saved to your books" : `${n} entries saved`}${p ? " and prices updated" : ""} ✅`;
+    setMessage(
+      pendingQuestion
+        ? { kind: "info", text: `${savedText} One more thing: ${pendingQuestion.question} Just say or type the answer.` }
+        : { kind: "ok", text: savedText },
+    );
+    setPendingQuestion(null);
     router.refresh();
   }
 
   function cancel() {
     setDrafts(null);
     setPrices([]);
+    setPendingQuestion(null);
+    setFollowUp(null);
     setMessage(null);
   }
 
@@ -472,7 +501,11 @@ export default function RecordBox({ costs }: { costs: CostMap }) {
           }}
           rows={3}
           maxLength={1000}
-          placeholder="e.g. I sell 6 carton of chicken 45k, I pay 3k for transport"
+          placeholder={
+            followUp
+              ? `Answer: ${followUp.question}`
+              : "e.g. I sell 6 carton of chicken 45k, I pay 3k for transport"
+          }
           className="w-full resize-none bg-transparent text-lg outline-none"
         />
         <button

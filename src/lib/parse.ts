@@ -25,7 +25,7 @@ export const EXPENSE_CATEGORIES = [
   "rent",
   "staff",
   "electricity",
-  "food",
+  "personal",
   "other",
 ] as const;
 
@@ -40,6 +40,7 @@ Rules:
 - One message can contain several entries. Return each separately.
 - item: the goods sold or bought, lowercase singular-ish (e.g. "chicken", "turkey", "fish"). null if none.
 - category: only for expenses, one of: ${EXPENSE_CATEGORIES.join(", ")}. null for sales.
+- "personal" = money the trader spends on their own life, not on the business: food or snacks they eat themselves, family, children's school fees, church/offering, their own phone airtime, clothes, hospital. Business costs (goods to sell, transport for goods, shop rent, fuel for the shop generator, paying a helper) are NOT personal. If unsure, choose the business category.
 - note: short extra detail worth keeping (e.g. customer name), else null.
 - If something sounds like a sale or expense but the amount is missing or unclear, do NOT guess: leave that entry out and set needs_clarification to one short, friendly question in the same language style the user used.
 - If the message is not about money (greetings, chit-chat), return no entries and needs_clarification null.
@@ -95,7 +96,32 @@ export class ParseUnavailableError extends Error {}
  * Turn a trader's message into entries.
  * Uses Groq (free tier) when GROQ_API_KEY is set, otherwise Anthropic Claude.
  */
-export async function parseEntries(text: string): Promise<ParseResult> {
+export type FollowUp = {
+  /** The trader's earlier message. */
+  previous: string;
+  /** The question TraderBook asked about it. */
+  question: string;
+  /** Entries from the earlier message that are already saved (human labels). */
+  alreadySaved: string[];
+};
+
+/** Wrap a reply to our clarification question with the earlier context. */
+function withContext(text: string, followUp?: FollowUp | null): string {
+  if (!followUp) return text;
+  return [
+    `Earlier the trader said: "${followUp.previous}"`,
+    followUp.alreadySaved.length
+      ? `These entries from that earlier message are ALREADY SAVED. Do NOT return them again: ${followUp.alreadySaved.join("; ")}.`
+      : "Nothing from that earlier message was saved yet.",
+    `TraderBook then asked: "${followUp.question}"`,
+    `The trader now replies: "${text}"`,
+    "Use the reply to complete what was missing (for example the price of a sale). Return only the new entries.",
+    "If the reply is clearly about something new and unrelated, just treat it as a new message.",
+  ].join("\n");
+}
+
+export async function parseEntries(rawText: string, followUp?: FollowUp | null): Promise<ParseResult> {
+  const text = withContext(rawText, followUp);
   if (process.env.GROQ_API_KEY) return parseWithGroq(text, process.env.GROQ_API_KEY);
   if (process.env.ANTHROPIC_API_KEY) return parseWithClaude(text, process.env.ANTHROPIC_API_KEY);
   throw new ParseUnavailableError("No AI key set (GROQ_API_KEY or ANTHROPIC_API_KEY)");

@@ -46,7 +46,7 @@ const WEEK: Row[] = [
   [2, 10, "sell", "chicken", 5],
   [2, 13, "sell", "gizzard", 4],
   [2, 16, "sell", "titus", 2],
-  [2, 18, "spend", "food", 1500],
+  [2, 18, "spend", "personal", 1500],
   [1, 9, "sell", "chicken", 3],
   [1, 12, "sell", "turkey", 1],
   [1, 14, "sell", "gizzard", 3],
