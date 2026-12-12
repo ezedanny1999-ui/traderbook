@@ -61,6 +61,9 @@ Inventory management, multi-user businesses, payments, accounting standards.
 - Expense category `personal` (food they eat, family, school fees…) is excluded from running costs and profit, shown as "Money you took for yourself". Still counts in cash. `totals().leftToGrow` = profit − personal ("Left to grow your business"); if negative, the UI, bot and AI recap warn that they are eating into capital.
 - When the AI asks a clarification question, the next reply is parsed with context (`FollowUp` in `src/lib/parse.ts`) and an "already saved" list so nothing is duplicated. Bot stores it in `profiles.bot_pending` for 15 min (migration `0005_bot_followup.sql`); web keeps it in `RecordBox` state.
 
+### Recaps are lists (Day 6, Daniel's feedback)
+- Traders scan lists, not paragraphs. Daily, monthly and yearly recaps (`src/lib/recap.ts`) are built in code as SOLD / COSTS / PROFIT / TAKEN FOR YOURSELF / VS previous period lists; only the final "💡" tip (max 12 words) comes from the AI, and the recap still works without it. Used by `/api/summary`, `/api/report-recap`, `/api/bot/summary`, `/summary` and `/month`.
+
 ## 4. Tech stack
 
 - **Framework:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + lucide-react icons. (shadcn/ui skipped: its registry is unreachable from the build workspace; hand-rolled Tailwind components instead.)

@@ -29,9 +29,9 @@ export default function SummaryCard() {
         <Sparkles size={20} /> How did today go?
       </h2>
       {summary ? (
-        <p className="mt-3 text-lg leading-relaxed">{summary}</p>
+        <p className="mt-3 whitespace-pre-line rounded-2xl bg-white/10 p-4 text-base leading-relaxed">{summary}</p>
       ) : (
-        <p className="mt-2 text-white/75">Get a short recap of your day in plain language.</p>
+        <p className="mt-2 text-white/75">A quick list of today: what you sold, what it cost, your profit.</p>
       )}
       {error && <p className="mt-3 rounded-xl bg-white/15 p-3">{error}</p>}
       <button

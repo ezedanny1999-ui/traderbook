@@ -57,6 +57,7 @@ export function buildReport(period: Period, entries: EntryRow[], prevEntries: En
   const best = series.reduce((a, b) => (b.profit > a.profit ? b : a), series[0]);
   return {
     period,
+    entries,
     totals: t,
     prev,
     series,

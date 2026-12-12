@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { answerQuestion, writePeriodRecap, writeSummary } from "@/lib/agent";
+import { answerQuestion, writeSummary } from "@/lib/agent";
+import { periodRecap } from "@/lib/recap";
 import { resolvePeriod } from "@/lib/periods";
-import { buildReport, fetchEntriesBetween, reportFacts } from "@/lib/reports";
+import { buildReport, fetchEntriesBetween } from "@/lib/reports";
 import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
 import { entryLabel, formatNaira, startOfLagosDay, totals } from "@/lib/money";
 import { parseEntries, type FollowUp } from "@/lib/parse";
@@ -166,8 +167,7 @@ async function monthReply(
   ]);
   if (entries.length === 0) return `Nothing recorded for ${period.label} yet.`;
   const report = buildReport(period, entries, prev);
-  const recap = await writePeriodRecap(books, reportFacts(report, books.businessName));
-  return `📅 ${period.label} so far\n\n${recap}\n\nSales: ${formatNaira(report.totals.sales)} · Real profit: ${formatNaira(report.totals.profit)}`;
+  return periodRecap(report, books);
 }
 
 async function link(chatId: string, rawCode: string): Promise<string> {

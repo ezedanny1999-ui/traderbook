@@ -35,9 +35,9 @@ export default function ReportActions({ period, label }: { period: string; label
           <Sparkles size={20} className="print:hidden" /> How did {label} go?
         </h2>
         {recap ? (
-          <p className="mt-3 text-lg leading-relaxed print:text-base">{recap}</p>
+          <p className="mt-3 whitespace-pre-line rounded-2xl bg-white/10 p-4 text-base leading-relaxed print:bg-transparent print:p-0">{recap}</p>
         ) : (
-          <p className="mt-2 text-white/75 print:hidden">A short summary in plain language, with a tip for what&apos;s next.</p>
+          <p className="mt-2 text-white/75 print:hidden">A quick list: sold, costs, profit, and how it compares.</p>
         )}
         {error && <p className="mt-3 rounded-xl bg-white/15 p-3 print:hidden">{error}</p>}
         <button

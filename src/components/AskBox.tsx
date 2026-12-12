@@ -49,7 +49,7 @@ export default function AskBox() {
       {asked && (
         <div className="mt-4 space-y-2">
           <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-2 text-white">{asked}</p>
-          <div className="w-fit max-w-[90%] rounded-2xl rounded-bl-md bg-background px-4 py-3">
+          <div className="w-fit max-w-[90%] whitespace-pre-line rounded-2xl rounded-bl-md bg-background px-4 py-3">
             {loading ? (
               <Loader2 className="animate-spin text-brand" size={20} />
             ) : error ? (

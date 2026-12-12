@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { writePeriodRecap } from "@/lib/agent";
 import { resolvePeriod } from "@/lib/periods";
-import { buildReport, fetchEntriesBetween, reportFacts } from "@/lib/reports";
+import { periodRecap } from "@/lib/recap";
+import { buildReport, fetchEntriesBetween } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -24,10 +24,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ recap: `Nothing recorded for ${period.label} yet.` });
     }
     const report = buildReport(period, entries, prev);
-    const recap = await writePeriodRecap(
-      { businessName: profile?.business_name ?? "", language: profile?.preferred_language ?? "en" },
-      reportFacts(report, profile?.business_name ?? ""),
-    );
+    const recap = await periodRecap(report, {
+      businessName: profile?.business_name ?? "",
+      language: profile?.preferred_language ?? "en",
+    });
     return NextResponse.json({ recap });
   } catch (err) {
     console.error("report recap failed", err);

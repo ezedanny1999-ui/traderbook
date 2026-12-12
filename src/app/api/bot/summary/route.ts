@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { writePeriodRecap, writeSummary } from "@/lib/agent";
+import { writeSummary } from "@/lib/agent";
 import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
-import { formatNaira } from "@/lib/money";
 import { resolvePeriod } from "@/lib/periods";
-import { buildReport, fetchEntriesBetween, reportFacts } from "@/lib/reports";
+import { periodRecap } from "@/lib/recap";
+import { buildReport, fetchEntriesBetween } from "@/lib/reports";
 
 /**
  * Recap for one chat. Body: { chat_id, period? }.
@@ -29,24 +29,10 @@ export async function POST(request: Request) {
       ]);
       if (entries.length === 0) return NextResponse.json({ reply: "" });
       const report = buildReport(period, entries, prev);
-      const recap = await writePeriodRecap(books, reportFacts(report, books.businessName));
-      const t = report.totals;
-      const reply = [
-        `📅 ${period.label} at ${books.businessName}`,
-        "",
-        recap,
-        "",
-        `Sales: ${formatNaira(t.sales)}`,
-        `${t.profit < 0 ? "Loss" : "Real profit"}: ${formatNaira(Math.abs(t.profit))}`,
-        t.personal ? `Taken for yourself: ${formatNaira(t.personal)}` : null,
-        "",
-        "Full statement: traderbook-swart.vercel.app/reports",
-      ]
-        .filter((l) => l !== null)
-        .join("\n");
+      const reply = `${await periodRecap(report, books)}\n\n📄 Full statement: traderbook-swart.vercel.app/reports`;
       return NextResponse.json({ reply });
     }
-    return NextResponse.json({ reply: `🌙 Today at ${books.businessName}\n\n${await writeSummary(books)}` });
+    return NextResponse.json({ reply: await writeSummary(books) });
   } catch (err) {
     console.error("bot summary failed", err);
     return NextResponse.json({ error: "AI unavailable" }, { status: 503 });
