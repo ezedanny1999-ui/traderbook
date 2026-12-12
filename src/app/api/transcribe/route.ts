@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadKnownItems } from "@/lib/costs";
 import { createClient } from "@/lib/supabase/server";
 import { transcribe, TranscribeUnavailableError } from "@/lib/transcribe";
 
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
         : "webm";
 
   try {
-    const result = await transcribe(audio, `note.${ext}`);
+    const result = await transcribe(audio, `note.${ext}`, await loadKnownItems(supabase, user.id));
     if (!result.text) {
       return NextResponse.json({ error: "I couldn't hear anything. Try again a bit louder." }, { status: 422 });
     }

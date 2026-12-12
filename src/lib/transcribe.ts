@@ -10,6 +10,7 @@ const HINT =
 export async function transcribe(
   audio: Blob,
   filename: string,
+  knownItems: string[] = [],
 ): Promise<{ text: string; language?: string }> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new TranscribeUnavailableError("GROQ_API_KEY is not set");
@@ -17,7 +18,9 @@ export async function transcribe(
   const form = new FormData();
   form.append("file", audio, filename);
   form.append("model", process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo");
-  form.append("prompt", HINT);
+  // The trader's own product names help Whisper spell them (e.g. "turkey", not "Toki").
+  const words = knownItems.length ? ` This trader sells: ${knownItems.slice(0, 25).join(", ")}.` : "";
+  form.append("prompt", (HINT + words).slice(0, 800));
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
 

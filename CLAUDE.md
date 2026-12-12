@@ -64,6 +64,10 @@ Inventory management, multi-user businesses, payments, accounting standards.
 ### Recaps are lists (Day 6, Daniel's feedback)
 - Traders scan lists, not paragraphs. Daily, monthly and yearly recaps (`src/lib/recap.ts`) are built in code as SOLD / COSTS / PROFIT / TAKEN FOR YOURSELF / VS previous period lists; only the final "💡" tip (max 12 words) comes from the AI, and the recap still works without it. Used by `/api/summary`, `/api/report-recap`, `/api/bot/summary`, `/summary` and `/month`.
 
+### Corrections + mishearings (Day 6)
+- The bot passes the batch saved in the last 30 min (`loadRecentBatch`) to the parser as RECENTLY SAVED; the parser returns `corrections` (edit fields or delete, by ref) for messages like "turkey not toki", "it was 18k", "remove the beer", or the answer to "how many cartons?". `applyCorrections` (`src/lib/costs.ts`) updates entries, recalculates sale cost, and learns stock cost prices.
+- Each trader's known items (`loadKnownItems`) go into the Whisper prompt and the parser so sound-alikes map to real products (toki → turkey). Stock purchases without a quantity are saved and the bot asks how many.
+
 ## 4. Tech stack
 
 - **Framework:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + lucide-react icons. (shadcn/ui skipped: its registry is unreachable from the build workspace; hand-rolled Tailwind components instead.)

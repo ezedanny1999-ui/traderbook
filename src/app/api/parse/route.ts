@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadKnownItems } from "@/lib/costs";
 import { createClient } from "@/lib/supabase/server";
 import { parseEntries, ParseUnavailableError, type FollowUp } from "@/lib/parse";
 
@@ -30,7 +31,8 @@ export async function POST(request: Request) {
             alreadySaved: Array.isArray(f.alreadySaved) ? f.alreadySaved.slice(0, 20).map((x: unknown) => String(x).slice(0, 120)) : [],
           }
         : null;
-    const result = await parseEntries(text, followUp);
+    const knownItems = await loadKnownItems(supabase, user.id);
+    const result = await parseEntries(text, followUp, { knownItems });
     return NextResponse.json(result);
   } catch (err) {
     console.error("parse failed", err);

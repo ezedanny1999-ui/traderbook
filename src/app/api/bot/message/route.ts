@@ -7,7 +7,7 @@ import { checkBotAuth, loadBooksForChat, NOT_LINKED_REPLY } from "@/lib/bot";
 import { entryLabel, formatNaira, startOfLagosDay, totals } from "@/lib/money";
 import { parseEntries, type FollowUp } from "@/lib/parse";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { lagosDate, saveWithCosts } from "@/lib/costs";
+import { applyCorrections, lagosDate, loadKnownItems, loadRecentBatch, saveWithCosts } from "@/lib/costs";
 import { transcribe } from "@/lib/transcribe";
 
 /**
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
   try {
     if (audio) {
-      const heard = await transcribe(audio, "voice.ogg");
+      const heard = await transcribe(audio, "voice.ogg", await loadKnownItems(books.db, books.userId));
       text = heard.text;
       if (!text) return NextResponse.json({ reply: "I couldn't hear that clearly. Please try again." });
     }
@@ -70,52 +70,64 @@ export async function POST(request: Request) {
     }
 
     const followUp = books.pending;
-    const parsed = await parseEntries(text, followUp);
+    const [recent, knownItems] = await Promise.all([
+      loadRecentBatch(books.db, books.userId),
+      loadKnownItems(books.db, books.userId),
+    ]);
+    const parsed = await parseEntries(text, followUp, {
+      knownItems,
+      recent: recent.map((e) => ({
+        type: e.type,
+        amount_naira: e.amount_kobo / 100,
+        item: e.item,
+        quantity: e.quantity,
+        unit: e.unit,
+        category: e.category,
+      })),
+    });
+
+    // 1. Fixes to what was just saved ("turkey not toki", "it was 3 cartons").
+    const fixes = await applyCorrections(books.db, books.userId, recent, parsed.corrections);
+
+    // 2. New entries and price updates.
+    let rows: Awaited<ReturnType<typeof saveWithCosts>>["rows"] = [];
+    let newCosts: Awaited<ReturnType<typeof saveWithCosts>>["newCosts"] = [];
     if (parsed.entries.length > 0 || parsed.price_updates.length > 0) {
-      const { rows, newCosts } = await saveWithCosts(
-        books.db,
-        books.userId,
-        parsed.entries,
-        parsed.price_updates,
-        "telegram",
-        text,
-      );
+      ({ rows, newCosts } = await saveWithCosts(books.db, books.userId, parsed.entries, parsed.price_updates, "telegram", text));
       if (parsed.price_updates.length > 0) {
         await books.db.from("profiles").update({ prices_checked_on: lagosDate() }).eq("id", books.userId);
       }
+    }
 
-      const todayStart = startOfLagosDay().getTime();
-      const today = [
-        ...books.entries.filter((e) => new Date(e.occurred_at).getTime() >= todayStart),
-        ...rows,
-      ];
-      const t = totals(today);
+    if (fixes.length || rows.length || newCosts.length) {
+      await rememberQuestion(books, parsed.needs_clarification, text, followUp, rows.map((r) => `${formatNaira(r.amount_kobo)} ${entryLabel(r)}`));
+      const t = totals(await todaysEntries(books.db, books.userId));
       const lines = rows.map((e) => {
         const profit =
           e.type === "sale" && e.cost_kobo != null ? `  (profit ${formatNaira(e.amount_kobo - e.cost_kobo)})` : "";
         return `${e.type === "sale" ? "➕" : "➖"} ${formatNaira(e.amount_kobo)}  ${entryLabel(e)}${profit}`;
       });
       const priceLines = newCosts.map((c) => `🏷️ ${c.item}: ${formatNaira(c.unit_cost_kobo)}${c.unit ? ` per ${c.unit}` : ""}`);
-      await rememberQuestion(books, parsed.needs_clarification, text, followUp, rows.map((r) => `${formatNaira(r.amount_kobo)} ${entryLabel(r)}`));
       const missingCost = rows.find((e) => e.type === "sale" && e.cost_kobo == null && e.item);
       const reply = [
         audio ? `🎤 I heard: "${text}"` : null,
+        fixes.length ? "Corrected ✅" : null,
+        ...fixes.map((f) => `• ${f}`),
+        fixes.length && rows.length ? "" : null,
         rows.length ? "Saved to your books ✅" : null,
         ...lines,
         priceLines.length ? (rows.length ? "\nCost price noted:" : "Cost prices updated ✅") : null,
         ...priceLines,
-        rows.length
-          ? `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)} · cash ${formatNaira(t.cash)}${t.personal ? `\nTaken for yourself: ${formatNaira(t.personal)} → left to grow your business: ${t.leftToGrow < 0 ? "−" : ""}${formatNaira(Math.abs(t.leftToGrow))}${t.leftToGrow < 0 ? "\n⚠️ You took more than the business made today. That money is coming from your capital." : ""}` : ""}`
-          : null,
-        missingCost
+        `\nToday: sales ${formatNaira(t.sales)} · profit ${formatNaira(t.profit)}${t.personal ? `\nTaken for yourself: ${formatNaira(t.personal)} → left to grow your business: ${t.leftToGrow < 0 ? "−" : ""}${formatNaira(Math.abs(t.leftToGrow))}${t.leftToGrow < 0 ? "\n⚠️ You took more than the business made today. That money is coming from your capital." : ""}` : ""}`,
+        missingCost && !parsed.needs_clarification
           ? `\n❓ How much does one ${missingCost.unit ?? ""} ${missingCost.item} cost you? Reply like "${missingCost.item} 7,000 per ${missingCost.unit ?? "piece"}".`
           : null,
         parsed.needs_clarification ? `\n❓ ${parsed.needs_clarification}` : null,
-        rows.length ? "Wrong? Send /undo" : null,
+        '\nWrong? Just tell me, like "turkey not toki" or "it was 18k". Or send /undo.',
       ]
         .filter((l) => l !== null)
         .join("\n");
-      return NextResponse.json({ reply, saved: rows.length, prices: newCosts.length });
+      return NextResponse.json({ reply, saved: rows.length, fixed: fixes.length, prices: newCosts.length });
     }
 
     if (parsed.needs_clarification) {
@@ -132,6 +144,16 @@ export async function POST(request: Request) {
       reply: "Sorry, something went wrong on my side. Please try again in a minute.",
     });
   }
+}
+
+/** Today's entries straight from the database (after any changes in this message). */
+async function todaysEntries(db: ReturnType<typeof createAdminClient>, userId: string) {
+  const { data } = await db
+    .from("entries")
+    .select("type, amount_kobo, cost_kobo, category")
+    .eq("user_id", userId)
+    .gte("occurred_at", startOfLagosDay().toISOString());
+  return (data ?? []) as { type: "sale" | "expense"; amount_kobo: number; cost_kobo: number | null; category: string | null }[];
 }
 
 /** Remember (or clear) the question we just asked, so a short reply like "47k" can finish the entry. */

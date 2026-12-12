@@ -152,3 +152,146 @@ export async function saveWithCosts(
 export function lagosDate(now = new Date()): string {
   return new Date(now.getTime() + 3600 * 1000).toISOString().slice(0, 10);
 }
+
+export type SavedEntry = {
+  id: string;
+  type: "sale" | "expense";
+  amount_kobo: number;
+  cost_kobo: number | null;
+  item: string | null;
+  quantity: number | null;
+  unit: string | null;
+  category: string | null;
+  note: string | null;
+  created_at: string;
+};
+
+/** The batch the trader saved most recently, if it was within the last `minutes`. */
+export async function loadRecentBatch(db: SupabaseClient, userId: string, minutes = 30): Promise<SavedEntry[]> {
+  const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
+  const { data: last } = await db
+    .from("entries")
+    .select("created_at")
+    .eq("user_id", userId)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!last) return [];
+  const { data } = await db
+    .from("entries")
+    .select("id, type, amount_kobo, cost_kobo, item, quantity, unit, category, note, created_at")
+    .eq("user_id", userId)
+    .eq("created_at", last.created_at)
+    .order("amount_kobo", { ascending: false });
+  return (data ?? []) as SavedEntry[];
+}
+
+/** Products this trader has priced or sold/bought recently, to help catch voice mishearings. */
+export async function loadKnownItems(db: SupabaseClient, userId: string): Promise<string[]> {
+  const [{ data: costs }, { data: recent }] = await Promise.all([
+    db.from("item_costs").select("item").eq("user_id", userId).limit(200),
+    db.from("entries").select("item").eq("user_id", userId).not("item", "is", null).order("created_at", { ascending: false }).limit(200),
+  ]);
+  const names = new Set<string>();
+  for (const r of [...(costs ?? []), ...(recent ?? [])]) {
+    const n = normItem(r.item as string);
+    if (n) names.add(n);
+  }
+  return [...names].slice(0, 40);
+}
+
+export type CorrectionInput = {
+  ref: number;
+  delete: boolean;
+  type: "sale" | "expense" | null;
+  amount_naira: number | null;
+  item: string | null;
+  quantity: number | null;
+  unit: string | null;
+  category: string | null;
+};
+
+/**
+ * Apply fixes to just-saved entries ("turkey not toki", "it was 18k", "remove the beer").
+ * Sales get their cost of goods recalculated; stock purchases with a quantity teach the cost price.
+ * Returns one human line per change.
+ */
+export async function applyCorrections(
+  db: SupabaseClient,
+  userId: string,
+  recent: SavedEntry[],
+  corrections: CorrectionInput[],
+): Promise<string[]> {
+  if (!recent.length || !corrections.length) return [];
+  const costs = await loadCosts(db, userId);
+  const changes: string[] = [];
+  const label = (e: { item: string | null; category: string | null; type: string }) =>
+    e.item || e.category || e.type;
+  const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString("en-NG")}`;
+
+  for (const c of corrections) {
+    const before = recent[c.ref - 1];
+    if (!before) continue;
+    if (c.delete) {
+      await db.from("entries").delete().eq("id", before.id).eq("user_id", userId);
+      changes.push(`Removed: ${label(before)} ${naira(before.amount_kobo)}`);
+      continue;
+    }
+    const after = {
+      type: c.type ?? before.type,
+      amount_kobo: c.amount_naira ? Math.round(c.amount_naira * 100) : before.amount_kobo,
+      item: c.item !== null ? normItem(c.item) : before.item,
+      quantity: c.quantity ?? before.quantity,
+      unit: c.unit ?? before.unit,
+      category: c.category ?? before.category,
+    };
+    if (after.type === "sale") after.category = null;
+    if (after.type === "expense" && !after.category) after.category = "other";
+
+    let cost_kobo: number | null = null;
+    if (after.type === "sale") {
+      cost_kobo = saleCost(
+        { type: "sale", amount_naira: after.amount_kobo / 100, item: after.item, quantity: after.quantity, unit: after.unit, category: null, note: null },
+        costs,
+      );
+    }
+    const { error } = await db
+      .from("entries")
+      .update({ ...after, cost_kobo })
+      .eq("id", before.id)
+      .eq("user_id", userId);
+    if (error) throw error;
+
+    // A stock purchase that now has an item and a quantity teaches the cost price.
+    let learned: string | null = null;
+    if (after.type === "expense" && after.category === "stock" && after.item && after.quantity && after.quantity > 0) {
+      const unitCost = Math.round(after.amount_kobo / after.quantity);
+      await db.from("item_costs").insert({
+        user_id: userId,
+        item: after.item,
+        unit: after.unit ? after.unit.replace(/s$/, "") : null,
+        unit_cost_kobo: unitCost,
+        source: "purchase",
+      });
+      costs[after.item] = { unit: after.unit, unit_cost_kobo: unitCost, updated_at: new Date().toISOString() };
+      learned = `${cap(after.item)}: cost price ${naira(unitCost)}${after.unit ? ` per ${after.unit.replace(/s$/, "")}` : ""}`;
+    }
+
+    const parts: string[] = [];
+    if (before.item !== after.item || (before.category !== after.category && !after.item)) {
+      parts.push(`${label(before)} → ${label(after)}`);
+    }
+    if (before.amount_kobo !== after.amount_kobo) parts.push(`${naira(before.amount_kobo)} → ${naira(after.amount_kobo)}`);
+    if (before.quantity !== after.quantity && after.quantity) parts.push(`${after.quantity}${after.unit ? ` ${after.unit}` : ""}`);
+    if (before.type !== after.type) parts.push(after.type === "sale" ? "now a sale" : "now an expense");
+    if (before.category !== after.category && after.item) parts.push(`category ${after.category}`);
+    if (parts.length) changes.push(`Fixed: ${parts.join(", ")}`);
+    if (learned) changes.push(learned);
+  }
+  return changes;
+}
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

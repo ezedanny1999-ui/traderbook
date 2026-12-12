@@ -12,10 +12,31 @@ export type ParsedEntry = {
 
 export type PriceUpdate = { item: string; unit: string | null; unit_cost_naira: number };
 
+/** A fix to an entry that was just saved, e.g. "turkey not toki". `ref` is its number in the RECENTLY SAVED list. */
+export type Correction = {
+  ref: number;
+  delete: boolean;
+  type: "sale" | "expense" | null;
+  amount_naira: number | null;
+  item: string | null;
+  quantity: number | null;
+  unit: string | null;
+  category: string | null;
+};
+
 export type ParseResult = {
   entries: ParsedEntry[];
   price_updates: PriceUpdate[];
+  corrections: Correction[];
   needs_clarification: string | null;
+};
+
+/** What the parser may know about the trader beyond the message itself. */
+export type ParseContext = {
+  /** Entries saved in the last few minutes, which the trader may correct. */
+  recent?: { type: string; amount_naira: number; item: string | null; quantity: number | null; unit: string | null; category: string | null }[];
+  /** Products this trader has sold or bought before, to catch voice mishearings. */
+  knownItems?: string[];
 };
 
 export const EXPENSE_CATEGORIES = [
@@ -45,6 +66,9 @@ Rules:
 - If something sounds like a sale or expense but the amount is missing or unclear, do NOT guess: leave that entry out and set needs_clarification to one short, friendly question in the same language style the user used.
 - If the message is not about money (greetings, chit-chat), return no entries and needs_clarification null.
 - Price updates: if the trader says what ONE unit of an item now costs THEM to buy, without saying they bought it (e.g. "chicken don go 7,500 per carton", "cost price of turkey na 16k", "fish now 4k per kilo"), put it in price_updates with the cost of ONE unit. Do not create an expense for it. Buying goods ("I buy 10 carton chicken 70k") is an expense with category "stock", not a price update.
+- Voice transcripts can mishear product names. If a word is not a real product but sounds like one the trader sells (see KNOWN ITEMS) or a common Nigerian market product, use the real name: "toki", "talking", "turkish" → turkey; "chiken" → chicken; "tittus", "titos" → titus; "gizad" → gizzard. Never keep a nonsense product name.
+- Buying goods to resell (category "stock") without saying how many: save the expense, and set needs_clarification to ask how many and of what unit, e.g. "How many cartons of turkey was that?" (this lets TraderBook learn the cost price). Do not ask this for running costs.
+- CORRECTIONS: if a RECENTLY SAVED list is given and the trader is fixing it ("turkey not toki", "water not stock", "it was 18k not 15k", "remove the beer", "the chicken was 3 cartons", or a reply to "how many cartons?"), return corrections that point at the item numbers in that list, with only the fields that change (others null), or delete:true to remove one. Do NOT also return those as new entries. A corrected product name goes in item; a drink, water or food bought to resell is category "stock".
 - Never invent entries or amounts that the user did not say.`;
 
 const TOOL: Anthropic.Tool = {
@@ -84,9 +108,26 @@ const TOOL: Anthropic.Tool = {
           required: ["item", "unit", "unit_cost_naira"],
         },
       },
+      corrections: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            ref: { type: "number", description: "Number of the entry in the RECENTLY SAVED list" },
+            delete: { type: "boolean" },
+            type: { type: ["string", "null"], enum: ["sale", "expense", null] },
+            amount_naira: { type: ["number", "null"] },
+            item: { type: ["string", "null"] },
+            quantity: { type: ["number", "null"] },
+            unit: { type: ["string", "null"] },
+            category: { type: ["string", "null"] },
+          },
+          required: ["ref", "delete", "type", "amount_naira", "item", "quantity", "unit", "category"],
+        },
+      },
       needs_clarification: { type: ["string", "null"] },
     },
-    required: ["entries", "price_updates", "needs_clarification"],
+    required: ["entries", "price_updates", "corrections", "needs_clarification"],
   },
 };
 
@@ -106,8 +147,25 @@ export type FollowUp = {
 };
 
 /** Wrap a reply to our clarification question with the earlier context. */
-function withContext(text: string, followUp?: FollowUp | null): string {
-  if (!followUp) return text;
+function withContext(text: string, followUp?: FollowUp | null, context?: ParseContext | null): string {
+  const parts: string[] = [];
+  if (context?.knownItems?.length) {
+    parts.push(`KNOWN ITEMS this trader sells or buys: ${context.knownItems.slice(0, 40).join(", ")}.`);
+  }
+  if (context?.recent?.length) {
+    parts.push(
+      "RECENTLY SAVED (the trader may be correcting these):",
+      ...context.recent.map(
+        (e, i) =>
+          `[${i + 1}] ${e.type} ₦${e.amount_naira} item=${e.item ?? "none"} quantity=${e.quantity ?? "none"} unit=${e.unit ?? "none"} category=${e.category ?? "none"}`,
+      ),
+    );
+  }
+  const body = followUp ? followUpText(text, followUp) : `The trader says: "${text}"`;
+  return parts.length ? `${parts.join("\n")}\n\n${body}` : followUp ? body : text;
+}
+
+function followUpText(text: string, followUp: FollowUp): string {
   return [
     `Earlier the trader said: "${followUp.previous}"`,
     followUp.alreadySaved.length
@@ -115,13 +173,17 @@ function withContext(text: string, followUp?: FollowUp | null): string {
       : "Nothing from that earlier message was saved yet.",
     `TraderBook then asked: "${followUp.question}"`,
     `The trader now replies: "${text}"`,
-    "Use the reply to complete what was missing (for example the price of a sale). Return only the new entries.",
+    "Use the reply to complete what was missing. A price for something not yet saved becomes a new entry. A detail of something ALREADY SAVED (e.g. how many cartons it was) becomes a correction of that RECENTLY SAVED entry.",
     "If the reply is clearly about something new and unrelated, just treat it as a new message.",
   ].join("\n");
 }
 
-export async function parseEntries(rawText: string, followUp?: FollowUp | null): Promise<ParseResult> {
-  const text = withContext(rawText, followUp);
+export async function parseEntries(
+  rawText: string,
+  followUp?: FollowUp | null,
+  context?: ParseContext | null,
+): Promise<ParseResult> {
+  const text = withContext(rawText, followUp, context);
   if (process.env.GROQ_API_KEY) return parseWithGroq(text, process.env.GROQ_API_KEY);
   if (process.env.ANTHROPIC_API_KEY) return parseWithClaude(text, process.env.ANTHROPIC_API_KEY);
   throw new ParseUnavailableError("No AI key set (GROQ_API_KEY or ANTHROPIC_API_KEY)");
@@ -130,7 +192,7 @@ export async function parseEntries(rawText: string, followUp?: FollowUp | null):
 const JSON_INSTRUCTIONS = `
 
 Reply with ONLY a JSON object, no other text, in exactly this shape:
-{"entries":[{"type":"sale"|"expense","amount_naira":number,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null,"note":string|null}],"price_updates":[{"item":string,"unit":string|null,"unit_cost_naira":number}],"needs_clarification":string|null}`;
+{"entries":[{"type":"sale"|"expense","amount_naira":number,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null,"note":string|null}],"price_updates":[{"item":string,"unit":string|null,"unit_cost_naira":number}],"corrections":[{"ref":number,"delete":boolean,"type":"sale"|"expense"|null,"amount_naira":number|null,"item":string|null,"quantity":number|null,"unit":string|null,"category":string|null}],"needs_clarification":string|null}`;
 
 async function parseWithGroq(text: string, apiKey: string): Promise<ParseResult> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -215,9 +277,25 @@ function sanitize(raw: ParseResult): ParseResult {
     )
     .slice(0, 20)
     .map((p) => ({ item: p.item.trim().toLowerCase(), unit: str(p.unit), unit_cost_naira: p.unit_cost_naira }));
+  const corrections = (Array.isArray(raw?.corrections) ? raw.corrections : [])
+    .filter((c) => Number.isInteger(Number(c?.ref)) && Number(c.ref) >= 1 && Number(c.ref) <= 20)
+    .slice(0, 20)
+    .map((c) => ({
+      ref: Number(c.ref),
+      delete: c.delete === true,
+      type: c.type === "sale" || c.type === "expense" ? c.type : null,
+      amount_naira:
+        typeof c.amount_naira === "number" && c.amount_naira > 0 && c.amount_naira < 1_000_000_000 ? c.amount_naira : null,
+      item: str(c.item)?.toLowerCase() ?? null,
+      quantity: typeof c.quantity === "number" && c.quantity > 0 ? c.quantity : null,
+      unit: str(c.unit),
+      category:
+        c.category && (EXPENSE_CATEGORIES as readonly string[]).includes(c.category) ? c.category : null,
+    }));
   return {
     entries,
     price_updates,
+    corrections,
     needs_clarification: str(raw?.needs_clarification),
   };
 }

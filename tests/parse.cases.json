@@ -292,5 +292,17 @@
         "category": "staff"
       }
     ]
+  },
+  {
+    "input": "I bought toki for 15k",
+    "expect": [
+      {
+        "type": "expense",
+        "amount_naira": 15000,
+        "item": "turkey",
+        "category": "stock"
+      }
+    ],
+    "clarify": true
   }
 ]
