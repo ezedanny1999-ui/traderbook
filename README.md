@@ -75,12 +75,13 @@ All project code was written during the hackathon (7–20 December 2026).
 
 - **AI:** [Groq](https://groq.com) API (free tier): Whisper large-v3-turbo for speech-to-text, and gpt-oss-120b (OpenAI's open-weight model) for understanding entries, answering questions and writing recaps.
 - **AI coding assistant:** Claude Code by Anthropic, used to plan, write and test the code and the n8n workflow.
-- **Automation:** [n8n](https://n8n.io) for the Telegram agent, the evening recap and the morning price check; [Telegram Bot API](https://core.telegram.org/bots/api).
+- **Automation:** [n8n](https://n8n.io) for the Telegram agent, the evening recap, the morning price check and the monthly report; [Telegram Bot API](https://core.telegram.org/bots/api).
 - **Data and hosting:** [Supabase](https://supabase.com) (`@supabase/supabase-js`, `@supabase/ssr`), [Vercel](https://vercel.com).
+- **Demo video:** made with Claude (Anthropic) and [FFmpeg](https://ffmpeg.org); AI-generated voiceover.
 - **Libraries:** [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [Recharts](https://recharts.org), [lucide-react](https://lucide.dev), [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) (optional fallback AI provider, not active in the live app).
 
 ## What's next
 
 - Pilot with women frozen-food sellers from the builder's business training programme; improve Pidgin and Igbo voice accuracy from their real voice notes.
 - A WhatsApp channel, since most traders live there.
-- A monthly statement a trader can show a lender, and tracking customers who buy on credit.
+- Tracking customers who buy on credit ("Mama Ngozi owes me 5k").
