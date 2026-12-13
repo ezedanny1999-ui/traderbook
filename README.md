@@ -8,7 +8,7 @@ Built solo by **Daniel Eze** for **Zura Hack: Beta Edition** (AI & agents track)
 
 - **Live app:** https://traderbook-swart.vercel.app
 - **Telegram bot:** [@TraderBookNGBot](https://t.me/TraderBookNGBot), connected from the app under Insights → Connect Telegram
-- **Demo video:** _link added on submission_
+- **Demo video:** [Watch on X](https://x.com/danbuilt_it/status/2132097841673937201)
 
 ## The problem
 
