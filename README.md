@@ -77,7 +77,7 @@ All project code was written during the hackathon (7–20 December 2026).
 - **AI coding assistant:** Claude Code by Anthropic, used to plan, write and test the code and the n8n workflow.
 - **Automation:** [n8n](https://n8n.io) for the Telegram agent, the evening recap, the morning price check and the monthly report; [Telegram Bot API](https://core.telegram.org/bots/api).
 - **Data and hosting:** [Supabase](https://supabase.com) (`@supabase/supabase-js`, `@supabase/ssr`), [Vercel](https://vercel.com).
-- **Demo video:** made with Claude (Anthropic) and [FFmpeg](https://ffmpeg.org); AI-generated voiceover.
+- **Demo video:** made with Claude (Anthropic) and [FFmpeg](https://ffmpeg.org); voiceover generated with [Google AI Studio](https://aistudio.google.com) text-to-speech.
 - **Libraries:** [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [Recharts](https://recharts.org), [lucide-react](https://lucide.dev), [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) (optional fallback AI provider, not active in the live app).
 
 ## What's next
